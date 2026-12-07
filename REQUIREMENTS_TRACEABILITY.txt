@@ -1,0 +1,80 @@
+V2.0.15 requirements traceability — Logistics Management System (22-page PDF)
+
+Historical traceability: the first sections describe V2.0.4 and are retained for evidence, not as the current feature set. Later sections supersede earlier policy. The V2.0.14 stock-at-packing policy and V2.0.15 navigation are current.
+
+Requested change  /  PDF basis  /  Implementation
+1–2. Operations/Admin cannot create orders  /  P16 successful journey; P17 use case  /  POST /api/orders requires customer; UI hides creation for all staff. PDF does not explicitly prohibit assisted ordering; exclusion is the approved project policy.
+3. Independent new customer  /  P6 access control; P11 accounts  /  Unique ID, fixed customer role, own empty order list.
+4. Customer Portal  /  P16 customer journey; P10 lists four staff portals  /  Separate login.html; customer portal is an extension, not listed among four existing portals.
+5–6. Staff demo console and authentication  /  P6 and P11 RBAC  /  staff.html; staff-only login; administrator-authorized demo switching only.
+7–8. Shared storage and Operations sees orders  /  P3 status tracking; P11 centralized records; P13 fragmented-record pain point  /  Single server/data file; role-scoped APIs, visible page polling every 3 seconds.
+9. Warehouse prepares approved order  /  P4 strict state machine; P15 invalid transitions; P16 workflow  /  Warehouse-only process endpoint; Approved first, packing readiness enforced before dispatch.
+10. Driver receives assignment  /  P11 carrier vehicle assignment; P16 driver receives details  /  Operations assigns; Driver sees assigned orders only; POD required.
+11. Customer timeline  /  P3 real-time updates, P4 workflow, P16 tracking  /  Ordered status history, refreshed periodically.
+12. Prevent privilege escalation  /  P6 access control; P11 RBAC  /  Registration ignores role; backend JWT verification and role checks, no unauthenticated demo.
+13. Audit log  /  P11 status audit logs; P20 stronger data protection  /  Admin-only audit API; successful staff login/switch/role change/approval/packing/assignment/delivery and customer cancellation recorded with timestamps and actors.
+14. Testing  /  P15–16 validation, P20–21 controlled releases/strong testing  /  HTTP integration suite, temporary storage and restart; frontend syntax checks. Browser and Windows BAT require real-machine verification.
+
+Strict workflow and exceptions
+Pending -> Approved -> Processing -> Dispatched -> Delivered. Customer can cancel own pre-dispatch orders; invalid or insufficient-stock submissions are rejected before creating orders. The PDF's exceptional path also depicts operations rejection/cancellation and unavailable vehicle; a dedicated staff rejection action and vehicle availability scheduler are not implemented here. Admin is intentionally supervisory; demonstration delegation uses an authenticated staff identity, not an admin override.
+
+Remaining PDF requirements outside this release
+P4 route optimization is not implemented (ETA simulated). P5 loading <2 s and API <1.5 s are performance targets, not certified by functional tests; uptime/failover not tested. P6 HTTPS/TLS, peak-load handling and horizontal scaling remain deployment work. P11 relational DB and durable asynchronous queue are not implemented by the local JSON/serialized-request prototype. P3 automated low-stock notification is not established by these tests. P20 sustainability changes are future work. A local JSON file does not satisfy full relational database or production durability requirements. This release is a controlled teaching prototype, not full PDF conformance.
+
+V2.0.4 classroom credential policy
+All five built-in demonstration accounts use 123 on fresh installations. Passwords remain bcrypt-hashed and portal/role checks remain enforced. This intentionally weak, known password is unsuitable for actual access security or production; the application remains loopback-only. Self-registered customer passwords remain independent. A locked legacy demo customer is not re-enabled during migration.
+
+V2.0.5 integrated starter data
+- Source: original 03ver server-generated starter-v1 fixture; 6 orders, 22 events, 2 original sample POD images; 11 remaining kits. No live database was present in the ZIP.
+- P.3 / P.16: shared orders and per-customer tracking; test with two seeded accounts and an additional newly registered customer.
+- P.6 / P.11: email identity from verified backend account, reserved demo identities, role-based data access, staff-only import/restock and audit.
+- P.8: unavailable vehicle case now rejects assignment while VAN-01 is dispatched; complete current task first. Original historical sequence preserved, future sequence remains strict.
+- P.11: JSON local storage remains a deviation from relational database requirement; original SQLite engine not merged.
+- P.20–21: source provenance fixture, idempotent fresh-data import, legacy regression and integration test suite. No claim of full production compliance.
+
+V2.0.6 — Goods description refinement
+
+PDF page 3 requires order validation, stock updates and status tracking; page 4 requires the existing strict state machine; page 6 restricts access to role-specific information; page 15 requires missing delivery details/quantity and invalid transitions to be rejected; page 16 defines the customer-to-driver workflow. A free-text description is an added requirement, not an explicit original PDF requirement. Parcel quantity defaults to one. The description is validated server-side and shown only in authorized order views, tracking, and customer inbox. Generic packaging kits remain the existing stock-controlled resource, not a catalogue of customer goods. Historical records without a description are retained and labeled as not recorded. No pickup, actual payment, real-time route optimization or production infrastructure is claimed.
+
+V2.0.7 — Usability and bilingual presentation
+
+The expanded, high-contrast customer shipment entry improves discoverability and preserves the existing workflow (PDF pp. 3–4, 15–16). English/Traditional Chinese localization is an additional usability design, not an explicit PDF requirement. Canonical district/role/status values remain unchanged to preserve the state machine and account access control (pp. 4, 6). No backend or data migration is required. Translation unit/static checks and the 203 original HTTP regression assertions passed; actual browser and Windows BAT verification is outstanding.
+
+V2.0.8: one-click packing and dispatch queue
+PDF pp. 4, 8, 11, 15–16: preserve the state sequence, warehouse handoff, driver availability and audit. Automatic assignment is an added teaching policy, not explicitly required by the PDF. Operations still approves and can monitor. Warehouse confirms the whole order once; system dispatches when the single van is free. The queue survives restart; duplicate confirmation does not duplicate events or stock deductions.
+
+V2.0.9 — Multi-driver offer and proximity scheduling
+P3–4 tracking and strict state machine: pending driver offers stay Processing; acceptance advances to Dispatched; rejection keeps the packed shipment eligible for reassignment. P4 route optimization: approximate district-center ranking for available vehicles using last completed delivery or depot; not real routing. P8 exceptional path: all busy vehicles result in a persisted queue; all declined triggers operations review. P6 and P11: separate driver identities, verified ownership and Admin-only delegation/audit. P15–16: invalid decisions, duplicate packing and unauthorized delivery blocked; integration tests verify state progression, queue, nearest available driver, re-offer and isolation. P20–21: original sample records preserved, new fictional examples and updated tests. Five drivers, accept/decline and the assignment heuristic are extensions rather than explicit original requirements. Earlier sections describe historical versions, not current one-van policy.
+
+V2.0.10 — Streamlined driver controls
+Usability improvement: one-click refusal, compact driver selectors for login, authorized demo switching, fleet overview, role administration and manual offers. No changes to the PDF state machine or backend authorization; refusal is audited and triggers the existing reallocation rules.
+
+V2.0.11 — Packaging service and internal inventory
+
+PDF p.3 requires real-time stock updates on order creation/cancellation and low-stock alerts; p.6 requires role-specific access; pp.15–16 require inventory validation and the successful order workflow. This release retains the stock-control requirement while distinguishing customer-owned goods from company packaging resources. The two packaging choices are an explicit design extension, not a verbatim PDF requirement. Self-packed orders consume zero kits and still undergo warehouse inspection. Warehouse packaging reserves one kit per parcel; creation and cancellation update the actual allocation in a local transaction. Only Operations, Warehouse and Admin can query aggregate stock; Admin retains restock permission. Legacy allocations are migrated without recomputation of the stock balance. Both services use the same strict lifecycle, nearest available driver offer, acceptance/refusal and POD. Automated low-stock notifications, true routing, relational database, HTTPS and production reliability targets remain outside this release.
+
+V2.0.12 — Advanced inventory and warehouse resources
+- P3 Inventory and stock control: standard kit allocation now uses Available → Reserved → Used; cancellation releases only unused reserved quantities. Damage is separate. Additional materials are independently controlled; only standard kits are tied to warehouse-packaging orders. Self-packed remains stock-neutral. Low-stock dashboard warning is evaluated on actual available balance and threshold; external alerts are not implemented.
+- P3 order validation and P15 negative-stock validation: serialized API access and local JSON batch commit/rollback protect order plus inventory changes. Integer limits, nonnegative balances, unique item codes, duplicate consumption/release/receipt guards are enforced on backend.
+- P4 and P8: strict status path and fleet exception paths retained; chart operations do not alter dispatch rules. Timed completion moves reservations to used; the 1-second server sweep checks due packing. No restoration after physical consumption.
+- P6 Access Control, P11 RBAC: Warehouse/Admin add stock, report damage and consume auxiliary materials; Operations read and request replenishment; Admin creates material and sets threshold, approves/rejects requests; approved request received once by Warehouse/Admin; Customer/Driver denied inventory endpoints. Real/acting identity and time in audit history.
+- P10 UI: native offline SVG doughnut, stacked bars and recorded day/week/month line trends with material/date filters, accessible values, bilingual labels and responsive CSS. Local action updates immediately; other tabs poll ~3 seconds. History starts with migration/opening balances excluded from dated usage/restock. Current physical stock = available + reserved; cumulative doughnut excludes damage. Aggregated quantities are units, not mass.
+- P11 database: JSON still deviates from original relational database requirement, and one process only. P5–6 performance, availability, failover, scalability and TLS targets remain unverified/not implemented; dashboard warning is not an external message.
+- P15–16 test: 371 retained HTTP requests (packaging permission assertion intentionally revised for new Warehouse authorization) + 81 new = 452 successful requests; additional unit/static and Chromium component/actual REST bridge checks. No actual Windows or full localhost navigation verified. See TEST_RESULTS.txt.
+- P20–21 controlled version and strong tests: preserves 16 demo orders, 10 accounts, packaging choice, fleet, bilingual controls. Migrations infer past use from order status; no retroactive correction of already-cancelled legacy orders; no fabricated historical trends. Version dates and authorship not reconstructed beyond available archives.
+
+V2.0.13 — Inventory display and retired demo import
+- FR-INV-03 / FR-INV-16: header distinguishes all available materials (mixed units) and available standard kits; shares inventory dashboard response. Existing stock accounting unchanged.
+- FR-U04: automatic fresh-install seed retained; manual Admin import disabled, historical records preserved.
+- Verification: 452 HTTP assertions, header VM and Chromium REST-bridge component checks; full Windows/navigation not tested.
+
+V2.0.14 — Custom Packaging & Deferred Stock Consumption
+- FR-S05, FR-INV-04, FR-INV-06, FR-INV-18–22: material preference and demand are captured with the order; new order creation/approval does not reserve or deduct stock. Explicit warehouse confirmation validates all materials, atomically consumes them and permits dispatch; shortage leaves the prior status and all balances unchanged.
+- P3 original stock-update-on-order-creation policy is deliberately changed at the user's request; this is an approved design change in this conversation, not strict conformance to that original timing rule. Other stock-control, strict state, role and validation requirements retained.
+- Historical reserved materials continue original accounting. New demand is not counted in Reserved. Catalog returns names/codes only. Existing charts use recorded INVENTORY_USE transactions.
+- Tests: materials, inventory, packaging, unified, starter, goods and fleet; 534 HTTP requests across suites, plus unit/static checks. Browser/Windows end-to-end not verified in this release.
+
+V2.0.15 — Shipment Navigation & Status Filters
+- FR-S10 / FR-U07 / FR-U08: compact bilingual status filter (All default), counts, empty state, authenticated search and direct navigation to the existing shipment card.
+- NFR-U05 / NFR-SEC01: focus and reduced-motion support, no repeated scroll on refresh, existing account isolation preserved.
+- Existing logistics workflow, role access, inventory rules and data model unchanged. Verification scope: TEST_RESULTS.txt.

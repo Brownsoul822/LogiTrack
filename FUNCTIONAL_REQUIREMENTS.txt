@@ -1,0 +1,333 @@
+LOGITRACK V2.0.15 - FUNCTIONAL REQUIREMENTS
+
+Current requirements with acceptance criteria and evidence. Original specification and later extensions are distinguished in REQUIREMENTS_TRACEABILITY.txt. Two historically duplicated IDs are version-qualified rather than silently renumbered.
+
+FR-A01
+Requirement: The system shall register new customers with unique email addresses and a customer-only role.
+Acceptance: New customers start with zero orders; duplicate and reserved email addresses are rejected.
+Evidence: unified
+
+FR-A02
+Requirement: The system shall authenticate users through role-appropriate portals.
+Acceptance: Separate customer and staff portals; verify bcrypt passwords.
+Evidence: unified
+
+FR-A03
+Requirement: The system shall issue and validate authenticated sessions.
+Acceptance: Validate JWTs; role changes invalidate sessions. Normal login lasts one day; authorized demo sessions last one hour.
+Evidence: unified
+
+FR-A04
+Requirement: The system shall provide ten fixed demonstration accounts and credential selectors.
+Acceptance: Five-driver dropdown; default password 123; no authentication bypass.
+Evidence: fleet / driver-controls
+
+FR-A05
+Requirement: The system shall allow a directly authenticated administrator to delegate a staff demo workspace.
+Acceptance: Only a directly authenticated Admin can delegate demo staff access; ordinary staff cannot switch identity.
+Evidence: unified / fleet
+
+FR-A06
+Requirement: The system shall allow administrators to list accounts and change eligible roles.
+Acceptance: Prevent changes to built-in roles or removal of a working driver's role; never return password hashes.
+Evidence: unified / fleet
+
+FR-A07
+Requirement: The system shall restrict customer and driver shipment access to their own records.
+Acceptance: Customer access by customerId; driver access by assignedDriver; deny cross-account queries.
+Evidence: unified / fleet
+
+FR-A08
+Requirement: The system shall audit authenticated staff actions and delegated actor identities.
+Acceptance: Admin can inspect timestamps, actual and delegated identities, targets and actions.
+Evidence: unified / fleet
+
+FR-S01
+Requirement: The system shall allow authenticated customers to create a shipment.
+Acceptance: Only customers create orders; server assigns identity and tracking number.
+Evidence: unified
+
+FR-S02
+Requirement: The system shall validate recipient, contact, district, address and parcel quantity before fulfillment.
+Acceptance: Require fields and positive integer quantity; frontend offers 18 districts. Backend checks nonempty district, not full address/phone verification.
+Evidence: unified
+
+FR-S03
+Requirement: The system shall accept a single-line goods description of 1–120 characters.
+Acceptance: Free-text goods description, default quantity one; unknown legacy descriptions marked Not recorded.
+Evidence: parcel-description
+
+FR-S04
+Requirement: The system shall require successful simulated payment before order creation.
+Acceptance: Simulated HK$50 per parcel; no real charge; failed payment creates no order.
+Evidence: unified
+
+FR-S05
+Requirement: The system shall offer self-packed and warehouse-packaging services.
+Acceptance: Self-packed default; warehouse packaging offers standard kit or custom materials.
+Evidence: packaging / inventory
+
+FR-S06
+Requirement: The system shall assign each new shipment a unique tracking number and Pending status.
+Acceptance: Persist order and material allocation together in one batch.
+Evidence: unified / inventory
+
+FR-S07
+Requirement: The system shall allow Operations to approve Pending shipments.
+Acceptance: Warehouse processing is allowed only after approval.
+Evidence: unified
+
+FR-S08
+Requirement: The system shall enforce Pending → Approved → Processing → Dispatched → Delivered.
+Acceptance: No skipping approval, packing or driver acceptance; Cancelled is terminal.
+Evidence: unified / fleet
+
+FR-S09
+Requirement: The system shall allow customers to cancel their own eligible pre-dispatch orders.
+Acceptance: No cancellation after dispatch, delivery or prior cancellation; release offers and return only unused reservations.
+Evidence: inventory / fleet
+
+FR-S10
+Requirement: The system shall display status history, progress, shipment details and authenticated tracking.
+Acceptance: Show status, location, time, goods and delivery details; customer inbox shows updates.
+Evidence: unified / bilingual
+
+FR-S11
+Requirement: The system shall refresh visible shipment information periodically.
+Acceptance: Visible pages poll approximately every three seconds; manual Refresh is available.
+Evidence: source inspection
+
+FR-S12
+Requirement: The system shall provide a simulated ETA after driver acceptance.
+Acceptance: Approximately 45 minutes after acceptance; not real navigation or traffic prediction.
+Evidence: fleet
+
+FR-W01
+Requirement: The system shall allow Warehouse to prepare only approved or processing shipments.
+Acceptance: No direct packing from Pending.
+Evidence: unified
+
+FR-W02
+Requirement: The system shall support a packing timer and immediate whole-shipment completion.
+Acceptance: Supports a 15-minute demo timer, 0–120 minutes, and whole-order preparation.
+Evidence: unified / fleet
+
+FR-W03
+Requirement: The system shall inspect self-packed parcels and pack warehouse-service parcels.
+Acceptance: Same lifecycle, different material rules.
+Evidence: packaging
+
+FR-W04
+Requirement: The system shall prevent repeated packing completion from consuming materials again.
+Acceptance: Allocation state and autoDispatchRequestedAt prevent duplicate actions.
+Evidence: inventory / fleet
+
+FR-D01
+Requirement: The system shall maintain five independent demo drivers and their vehicles.
+Acceptance: VAN-01 to VAN-05; independent accounts and histories.
+Evidence: fleet
+
+FR-D02
+Requirement: The system shall identify available, awaiting-acceptance and busy drivers.
+Acceptance: Operations/Admin fleet overview shows last completed district and current task.
+Evidence: fleet
+
+FR-D03
+Requirement: The system shall offer ready shipments to the nearest eligible available driver.
+Acceptance: Approximate distance from last delivery or Kowloon City depot; FIFO queue; email tie-break.
+Evidence: fleet
+
+FR-D04
+Requirement: The system shall allow Operations to manually offer a ready shipment to an eligible driver.
+Acceptance: Reject busy drivers, duplicate offers and drivers who already declined.
+Evidence: fleet
+
+FR-D05
+Requirement: The system shall retain pending offers in Processing until the assigned driver accepts.
+Acceptance: An offer is not a dispatch; acceptance updates ETA.
+Evidence: fleet
+
+FR-D06
+Requirement: The system shall allow assigned drivers to decline a delivery with one click.
+Acceptance: No mandatory reason or pop-up; refusal is audited.
+Evidence: driver-controls
+
+FR-D07
+Requirement: The system shall re-offer declined shipments to another eligible driver.
+Acceptance: No repacking or second stock deduction.
+Evidence: fleet / inventory
+
+FR-D08
+Requirement: The system shall queue ready shipments while all eligible drivers are busy.
+Acceptance: Retry automatically after delivery, refusal or cancellation.
+Evidence: fleet
+
+FR-D09
+Requirement: The system shall stop re-offering when all eligible drivers have declined.
+Acceptance: Operations review required; explicit Retry dispatch offers reopens eligibility.
+Evidence: fleet
+
+FR-D10
+Requirement: The system shall require electronic POD before marking a dispatched shipment Delivered.
+Acceptance: Only the assigned accepting driver may deliver; signature must be a PNG data URL.
+Evidence: unified / fleet
+
+FR-INV-01
+Requirement: The system shall allow administrators to create unique inventory item types.
+Acceptance: Unique code, English and Chinese names, opening quantity and threshold.
+Evidence: inventory
+
+FR-INV-02
+Requirement: The system shall allow Warehouse and Admin to replenish available stock.
+Acceptance: Positive integer from 1 to 10000; log each action.
+Evidence: inventory
+
+FR-INV-03
+Requirement: The system shall display available, reserved, used and damaged stock quantities.
+Acceptance: Separate four balances; available plus reserved is usable physical stock; header separates all available materials and standard kits.
+Evidence: inventory
+
+FR-INV-04
+Requirement: The system shall record requested packaging materials without changing stock on order creation or approval.
+Acceptance: New orders record demand only; no reservation or deduction.
+Evidence: inventory / packaging
+
+FR-INV-05
+Requirement: The system shall allow self-packed shipments without consuming packaging inventory.
+Acceptance: Orders may be created even at zero stock.
+Evidence: packaging / inventory
+
+FR-INV-06
+Requirement: The system shall release unused reserved materials when an eligible order is cancelled.
+Acceptance: Legacy reserved returns to available; new unconsumed requests cancel without stock movement; used stock never restored.
+Evidence: inventory
+
+FR-INV-07
+Requirement: The system shall display a low-stock alert below each configured threshold.
+Acceptance: Red in-app alert; Admin sets threshold; no external notification.
+Evidence: inventory / component
+
+FR-INV-08
+Requirement: The system shall prevent negative or invalid stock balances and duplicate order allocation transitions.
+Acceptance: Nonnegative safe integers, batch transactions and no duplicate deductions or returns.
+Evidence: inventory
+
+FR-INV-09
+Requirement: The system shall record inventory movements with timestamps, actors and quantities.
+Acceptance: Record material code, order reference, delta and replenishment request.
+Evidence: inventory
+
+FR-INV-10
+Requirement: The system shall restrict inventory access and actions by user role.
+Acceptance: Customer/Driver receive 403; Operations reads and requests; Warehouse/Admin perform authorized operations.
+Evidence: inventory
+
+FR-INV-11
+Requirement: The system shall allow authorized staff to report damaged available materials.
+Acceptance: Transfer available to damaged without touching reservations.
+Evidence: inventory
+
+FR-INV-12
+Requirement: The system shall allow Operations and Warehouse to request replenishment.
+Acceptance: Pending, approved/rejected, received; approval does not add stock.
+Evidence: inventory
+
+FR-INV-13
+Requirement: The system shall display allocation using an interactive doughnut chart.
+Acceptance: Available/reserved/used proportions and central total; safe at zero; damage separate.
+Evidence: component
+
+FR-INV-14
+Requirement: The system shall compare material quantities using stacked bars.
+Acceptance: Consistent colours for available, reserved and used across material types.
+Evidence: component
+
+FR-INV-15
+Requirement: The system shall display recorded usage and replenishment trends.
+Acceptance: Group by day/week/month in Hong Kong time; no fabricated history.
+Evidence: component / inventory
+
+FR-INV-16
+Requirement: The system shall update inventory charts after stock movements.
+Acceptance: Successful local actions update header and charts from the same snapshot; other tabs poll about every three seconds.
+Evidence: component
+
+FR-INV-17
+Requirement: The system shall allow material and trend-date filtering.
+Acceptance: Select one/all materials, start/end dates and daily/weekly/monthly grouping.
+Evidence: component
+
+FR-INV-18
+Requirement: The system shall consume every requested material atomically on explicit warehouse confirmation.
+Acceptance: New orders transfer available to used; shortage rolls back entire operation; legacy reserved transfers to used and retains historical timer rules.
+Evidence: inventory
+
+FR-INV-19
+Requirement: The system shall allow Admin to approve or reject and Warehouse/Admin to receive approved requests once.
+Acceptance: Only actual receipt increases available stock; prevent repeat processing.
+Evidence: inventory
+
+FR-INV-20
+Requirement: The system shall allow Warehouse/Admin to record auxiliary material usage.
+Acceptance: Non-standard-kit materials transfer available to used; standard kit consumption is automatic for shipments.
+Evidence: inventory
+
+FR-U01
+Requirement: The system shall support English and Traditional Chinese presentation.
+Acceptance: Translate login, orders, roles, charts and known messages; user text is not forcibly translated.
+Evidence: bilingual / component
+
+FR-U02
+Requirement: The system shall present a default-expanded, high-contrast shipment form.
+Acceptance: Green heading and gold plus; entry is visible without expanding it manually.
+Evidence: bilingual
+
+FR-U03
+Requirement: The system shall persist users, shipments, inventory, movements and queue state.
+Acceptance: Local JSON persists across restart; stop service before backup.
+Evidence: unified / inventory
+
+FR-U04
+Requirement: The system shall seed fictional classroom demonstration records on a fresh database.
+Acceptance: 16 orders, 10 accounts and six materials; no overwrite or manual import.
+Evidence: starter / fleet / inventory
+
+FR-U05
+Requirement: The system shall migrate older allocation fields without deducting the available stock again.
+Acceptance: Infer historical used/reserved balances without a second deduction; old cancellation history cannot be fully reconstructed.
+Evidence: packaging / source inspection
+
+FR-U06
+Requirement: The system shall provide local launchers and an Admin audit viewer.
+Acceptance: BAT launcher and one backend; Admin audit viewer. Windows not yet tested.
+Evidence: unified / source inspection
+
+FR-INV-19 (V2.0.14)
+Requirement: The system shall expose a customer material catalog containing codes and bilingual names only.
+Acceptance: Customer can select Admin-created materials without exposure of stock quantities.
+Evidence: materials
+
+FR-INV-20 (V2.0.14)
+Requirement: The system shall allow either a standard kit or multiple distinct custom material types, one unit of each per parcel.
+Acceptance: Reject duplicate/invalid materials and mixing kit with custom options; self-packed has no materials.
+Evidence: materials
+
+FR-INV-21
+Requirement: The system shall prevent dispatch until all requested materials have been consumed by explicit warehouse confirmation.
+Acceptance: Timer expiry cannot substitute for confirmation of new orders; no dispatch on shortage.
+Evidence: materials
+
+FR-INV-22
+Requirement: The system shall retain requested item names, codes and quantities on each shipment.
+Acceptance: Authorized order views and tracking retain details across restart.
+Evidence: materials
+
+FR-U07
+Requirement: The system shall filter the authorized shipment list by All, Pending, Approved, Processing, Dispatched, Delivered or Cancelled, defaulting to All.
+Acceptance: Status filter and counts; reset empty results to All; no mutation of orders.
+Evidence: order-navigation
+
+FR-U08
+Requirement: The system shall locate, focus and highlight the existing authorized shipment card after a successful exact tracking-number search.
+Acceptance: Reset conflicting filter to All; no duplicate card or exposure of other customers' data.
+Evidence: order-navigation / unified

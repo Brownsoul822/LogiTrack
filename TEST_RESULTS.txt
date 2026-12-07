@@ -1,0 +1,9 @@
+LogiTrack V2.0.15 — Shipment Navigation & Status Filters
+Environment: Linux, Node.js 22.16.0, isolated temporary local JSON databases.
+npm test: PASS, 11 suites. HTTP checks: unified 108, starter 53, goods 55, fleet 88, packaging 73, inventory 83, materials 74 = 534/534.
+Original HTTP assertions retained. One former static assertion for the removed publicTrackPanel was replaced with checks for the authorized card lookup and tracking-card identifier.
+Bilingual, driver-control, inventory-header and new order-navigation VM/static tests passed. New coverage: default All, six status choices, counts, empty state and reset, successful tracking, conflicting filter reset, matching filter retained, focus and scroll, denied lookup, no repeated scroll during ordinary render.
+Optional Chromium test (tests/order-navigation-browser.py): PASS. Actual full workspace HTML/CSS/JS loaded via set_content with injected storage and fetch bridge to a real isolated REST server. Eight owned orders, all six status filters, lowercase/Enter search, actual scroll/focus, highlight across polling, denied cross-account lookup, bilingual selection, mobile filter width. Direct browser navigation was blocked by environment policy; the bridge bypasses only navigation/transport, not backend authentication. Windows BAT and actual direct localhost navigation not verified.
+No backend/schema changes. Updated bilingual V2.0.15 PDF is distributed separately and is not included in the ZIP. English-only project documentation is supplied as README.md and TXT files.
+
+Documentation-only repackaging verification: npm test rerun successfully in Linux / Node.js 22.16.0. All 11 suites passed, including 534 HTTP requests. Runtime, tests and bundled dependency files remain unchanged. No additional Windows or direct browser navigation testing was performed.

@@ -1,0 +1,144 @@
+LOGITRACK V2.0.15 - SOFTWARE EVOLUTION LOGBOOK
+COMP3500SEF Group 1 | 2026-12-06
+
+Evidence: original logistics-app.zip and LogiTrack_03ver.zip, archived V2.0.1–V2.0.15 releases, current source and tests, and the 22-page original specification Logistics Management System _(2).pdf. Reconstructed in release order; no invented dates, hours, authors or weekly meetings.
+
+Baseline A — Original logistics-app (Node / MongoDB Atlas)
+Focus: Initial full-stack prototype
+Problem / need: Operations creation, warehouse scanning/zones, driver POD, admin oversight and public tracking were intended to replace fragmented spreadsheets and messages.
+Implementation: Node.js, Express, MongoDB Atlas and Tailwind; depended on a remote connection and environment settings.
+Result and rationale: Express, HTML/JS and Mongoose schemas were retained; later releases replaced the storage layer and role policy.
+Traceability: P3–4, P10–11, P13; FR-S10 / D10
+Limitations / follow-up: Original cloud version was not rerun; private configuration is not disclosed.
+
+Baseline B — 03ver / SQLite demo
+Focus: Second local prototype
+Problem / need: Original README specified Windows cmd, Node >=22.13, loopback port 3100, six short account names and password 1234; included bilingual approval, delivery and admin.
+Implementation: SQLite logitrack.db with six fictional orders; driver navigation, delay and POD demonstrations.
+Result and rationale: Extracted six orders, 22 events and two POD images into fixtures/03ver-starter.json; integrated in V2.0.5 without merging servers.
+Traceability: P3, P8, P11, P16; FR-U04
+Limitations / follow-up: SQLite engine and all old driver behaviours were not transferred.
+
+V2.0.1 — Local Demo Edition
+Focus: Local startup and portability
+Problem / need: Remote connection and configuration impeded classroom demonstrations.
+Implementation: Local JSON adapter, bundled dependencies, local CSS, BAT and launch.js; unified role pages and persistent accounts/orders.
+Result and rationale: One local file without Atlas; five demo identities used password 123 and historical quick switching.
+Traceability: NFR-U01 / U03; FR-U03 / U06
+Limitations / follow-up: Historical passwordless shortcut was insecure for public use and is not the current policy.
+
+V2.0.2 — Account Isolation Edition
+Focus: Account isolation and security
+Problem / need: New customers must not share old orders or acquire staff privileges.
+Implementation: Fixed customer role, unique email, customerId-scoped orders and cancellation; removed passwordless login; randomized staff credentials.
+Result and rationale: New customers start empty; Admin alone may change eligible roles; built-in roles fixed. UI selectors are not security boundaries.
+Traceability: FR-A01–03 / A06–07; NFR-SEC01
+Limitations / follow-up: Random staff credentials complicated demonstrations; legacy shared customer locked.
+
+V2.0.3 — Unified Logistics Workflow
+Focus: Shared database and strict lifecycle
+Problem / need: Separate ordering, approval, warehouse and delivery prevented an end-to-end demonstration.
+Implementation: Separate login.html and staff.html, shared Express server/data; authorized Admin delegation; customer creation, approval, timed warehouse work, manual assignment, driver POD.
+Result and rationale: JWT roles, audit, stock/payment/status validation and roughly three-second refresh; role-specific actions.
+Traceability: FR-S01–12 / W01–02 / D04 / D10; FR-A05 / A08
+Limitations / follow-up: Historical version had one driver and manual dispatch; local JSON was not relational.
+
+V2.0.4 — Teacher-Friendly Edition
+Focus: Lower login friction
+Problem / need: Random passwords slowed timed demonstrations.
+Implementation: Five fixed demo accounts with password 123, credential autofill, authorized role switching, BAT and bilingual guides.
+Result and rationale: Backend authentication preserved; private customers not unlocked; old JWTs revoked during mode migration, private orders/passwords retained.
+Traceability: FR-A02 / A04 / A05; NFR-U02
+Limitations / follow-up: Known weak credentials are local teaching only.
+
+V2.0.5 — Integrated Demo Edition
+Focus: Integrate 03ver demo records
+Problem / need: Too few orders to illustrate stages; preserve existing teammate history.
+Implementation: Imported six fictional orders, 22 events, two POD images and 11 remaining kits; added second customer and two-tab launcher.
+Result and rationale: Fresh eligible databases only; preserve event order; two customers with three orders each, newly registered customers empty.
+Traceability: FR-U04 / U06 / A07; P8 / P16
+Limitations / follow-up: No live SQLite database bundled; no overwrite of existing orders.
+
+V2.0.6 — Goods Description & Shipment Entry
+Focus: Separate customer goods from company resources
+Problem / need: Customer goods should not be treated as products owned by the carrier.
+Implementation: Single-line parcelDescription (1–120 characters), default quantity one, display in authorized workspaces; legacy unknown marked Not recorded.
+Result and rationale: Validate before stock change; standard packaging kits remain the company resource.
+Traceability: FR-S02–03; P3 / P15
+Limitations / follow-up: At this stage all orders reserved one kit per parcel; no self-packed option.
+
+V2.0.7 — Bilingual & Accessible Shipment Entry
+Focus: Discoverable entry and bilingual UI
+Problem / need: Collapsed creation form was difficult to find; users required English and Traditional Chinese.
+Implementation: Default-expanded form with green header and gold plus; i18n.js and bilingual.css; login, staff and index language switching with persistence.
+Result and rationale: Translate UI, districts and status; canonical values stay English and user goods/address text remains unchanged.
+Traceability: FR-U01–02; NFR-INV-07
+Limitations / follow-up: Unknown legacy messages may remain in original language; not a full data translation.
+
+V2.0.8 — One-Click Packing & Automatic Dispatch
+Focus: Whole-order packing and automatic queue
+Problem / need: Repeated packing events left orders in Processing because assignment was separate.
+Implementation: One-click whole-order completion, duplicate guards, persisted automatic queue; assign single VAN-01 when available; retry after delivery.
+Result and rationale: Fewer steps; busy van leaves order in Processing; previously packed orders can request dispatch.
+Traceability: FR-W02 / W04 / D08
+Limitations / follow-up: One van; no separate acceptance/refusal until V2.0.9.
+
+V2.0.9 — Smart Fleet Dispatch
+Focus: Five drivers and proximity scheduling
+Problem / need: One driver caused bottlenecks and could not refuse work; use last delivery location.
+Implementation: Five identities/vehicles, approximate distance ranking, accept/decline, busy queue, review after all decline, Fleet Overview, ten additional fictional orders.
+Result and rationale: Offer stays Processing until accepted; no repacking on refusal; one job per vehicle; 16 orders, eight per demo customer.
+Traceability: FR-D01–10; FR-A04; P4 / P8
+Limitations / follow-up: No GPS/road routing, timeout or consolidated routes; simulated 45-minute ETA.
+
+V2.0.10 — Streamlined Driver Controls
+Focus: Compact demonstration controls
+Problem / need: Refusal reason pop-up slowed operation; five expanded driver controls wasted space.
+Implementation: Remove refusal prompt and confirmation; empty request body and duplicate click guard; driver dropdowns for login, Admin switch, fleet, manual assignment and account management.
+Result and rationale: Optional backend reason and audit retained (Not specified); identity isolation and dispatch unchanged.
+Traceability: FR-D06 / A04 / A05; NFR-INV-05
+Limitations / follow-up: Authentication remains required; only presentation and interaction simplified.
+
+V2.0.11 — Packaging Service & Inventory Management
+Focus: Self-packed service and private stock
+Problem / need: Customers should not see internal stock; already packed goods should not be blocked by lack of boxes.
+Implementation: packagingService (self default / warehouse) and packagingKits; no reservation for self-packed; Customer/Driver inventory API 403; Ops/Warehouse/Admin read, Admin restock.
+Result and rationale: Both paths still require approval, inspection/packing and delivery; shortage then blocked warehouse packaging orders.
+Traceability: FR-S05 / INV-04–06 / INV-10; NFR-SEC01
+Limitations / follow-up: Historical cancellation could return consumed stock before dispatch; corrected in V2.0.12.
+
+V2.0.12 — Advanced Inventory & Warehouse Resource Management
+Focus: Four stock states, replenishment and analytics
+Problem / need: Available alone did not explain reserves/usage; warehouse needs receipt, operations needs requests, and charts must use recorded data.
+Implementation: Six materials, A/R/U/D, thresholds, Admin creation, Warehouse/Admin restock/damage/auxiliary use, requests/approval/receipt, movement logs, offline SVG charts and filters.
+Result and rationale: A to R to U; release only R to A; damage A to D; atomic batches, timer completion and guards; 452 HTTP checks plus Chromium component checks; preserve 16 orders/10 accounts.
+Traceability: FR-INV-01–20; NFR-INV-01–12; P3 / P6 / P15–16
+Limitations / follow-up: Historical use inferred without reconstructed dates; auxiliary materials manual at this stage; no direct navigation, Windows or production SLA verification.
+
+V2.0.13 — Inventory Display Fix
+Focus: Clarify stock header and retire manual demo import
+Problem / need: Header reported only standard kits under a generic label, misleading when other materials were added. Manual import no longer needed.
+Implementation: Shared authorized inventory response for all-material and kit totals; clear stale/unauthorized data; remove import UI and return 410 to Admin on old API.
+Result and rationale: 187/29 becomes 197/29 after adding ten large boxes, then 207/39 after ten kits. First-run seed retained; 452 HTTP checks and header VM/Chromium bridge checks.
+Traceability: FR-INV-03 / 16; FR-U04; NFR-INV-12
+Limitations / follow-up: Mixed units are not parcel capacity; direct navigation and Windows not tested.
+
+V2.0.14 — Custom Packaging & Deferred Stock Consumption
+Focus: Selectable materials and deduction at confirmation
+Problem / need: Customer could not specify materials; submission immediately reserved standard kits.
+Implementation: Stock-private bilingual live catalog; standard kit or multiple custom materials, one unit each per parcel. Store material snapshots. New orders record demand only; explicit confirmation checks and consumes all materials atomically.
+Result and rationale: Shortage retains prior status/balances and blocks dispatch; legacy reservations retain original allocation; consumed materials are not returned; 460 regression + 74 new HTTP checks.
+Traceability: FR-S05; FR-INV-04/06/18–22; NFR-INV-01/03/12
+Limitations / follow-up: Demand is not reserved, so shortage is possible at packing. No dimensions or extra packaging fees. Original stock-at-creation policy superseded.
+
+V2.0.15 — Shipment Navigation & Status Filters
+Focus: Find shipments without duplicate panels
+Problem / need: Users had to scroll long lists; tracking created a duplicate panel.
+Implementation: Default All dropdown, six statuses, counts and empty reset. Authenticate exact tracking, refresh authorized list, focus/scroll/highlight existing card; reset conflicting filter. Preserve selection on polling/language change.
+Result and rationale: No cross-account exposure, no backend change. 534 HTTP checks and navigation VM/full-HTML Chromium bridge verified.
+Traceability: FR-S10 / U07 / U08; NFR-U05 / SEC01
+Limitations / follow-up: Client-side filter, no pagination/large-scale claim; reload defaults to All; direct localhost navigation and Windows still unverified.
+
+WEEKLY EVIDENCE: Confirm actual weeks, staff contributions and hours from meeting minutes, Git and OLE submission records.
+FUTURE: relational database, HTTPS/TLS, stronger credentials, external alerts, load/failover testing, GPS routing, offer timeout and multi-stop routing.
+DOCUMENTATION REPACKAGING: Application remains V2.0.15; English-only project documents, independent bilingual handbook; no runtime changes.

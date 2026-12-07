@@ -1,0 +1,130 @@
+LOGITRACK V2.0.15 - NON-FUNCTIONAL REQUIREMENTS
+
+Targets are not certified by functional testing. The first eight entries originate from the original specification.
+
+NFR-P01
+Requirement: Pages shall load within 2 seconds.
+Acceptance/design: Original specification p.5; target, not certification.
+Status/evidence: Full-page navigation not measured.
+
+NFR-P02
+Requirement: API responses shall complete in less than 1.5 seconds.
+Acceptance/design: Original p.5; measure p95 or equivalent under representative data volume.
+Status/evidence: SLA not measured by functional tests.
+
+NFR-R01
+Requirement: Monthly system availability shall be at least 99%.
+Acceptance/design: Original p.5; local server can be stopped; no monthly monitoring.
+Status/evidence: Unverified.
+
+NFR-R02
+Requirement: The backend shall provide automated failover.
+Acceptance/design: Original p.5; needs redundancy and fault injection.
+Status/evidence: Not implemented.
+
+NFR-SC01
+Requirement: The system shall handle peak transaction spikes.
+Acceptance/design: Original p.6; serialization prevents conflicts but does not prove throughput.
+Status/evidence: No load test.
+
+NFR-SC02
+Requirement: The architecture shall support horizontal scaling.
+Acceptance/design: Original p.6; single-process shared JSON cannot safely scale to multiple nodes.
+Status/evidence: Not implemented.
+
+NFR-SEC01
+Requirement: Only authorized users shall access role-specific and sensitive records.
+Acceptance/design: Original p.6; JWT, RBAC, isolation and denied requests.
+Status/evidence: Functional tests passed; not a penetration test.
+
+NFR-SEC02
+Requirement: Passwords shall be hashed and all transmissions encrypted via HTTPS/TLS.
+Acceptance/design: Original p.6; bcrypt implemented; loopback HTTP has no TLS; weak demo passwords.
+Status/evidence: Partially implemented.
+
+NFR-INV-01
+Requirement: Unauthorized roles shall not modify inventory.
+Acceptance/design: Role checks expect HTTP 403.
+Status/evidence: HTTP tests passed.
+
+NFR-INV-02
+Requirement: Inventory APIs shall respond within 1.5 seconds under normal demo load.
+Acceptance/design: Target requires benchmarking.
+Status/evidence: No SLA measurement.
+
+NFR-INV-03
+Requirement: Inventory shall remain nonnegative and consistent across concurrent updates.
+Acceptance/design: Nonnegative A/R/U/D, atomic batches and duplicate protection.
+Status/evidence: HTTP tests passed.
+
+NFR-INV-04
+Requirement: Inventory balances and history shall persist across restarts.
+Acceptance/design: Balances, history and requests consistent after restart.
+Status/evidence: HTTP tests passed.
+
+NFR-INV-05
+Requirement: Inventory controls shall be understandable and compact.
+Acceptance/design: Dropdowns, colour legends and explicit states.
+Status/evidence: Component checks; no human usability study.
+
+NFR-INV-06
+Requirement: Each successful stock change shall be attributable to actor and time.
+Acceptance/design: Audit records include quantity and target; delegated identity traceable.
+Status/evidence: HTTP tests passed.
+
+NFR-INV-07
+Requirement: Inventory UI shall support English and Traditional Chinese.
+Acceptance/design: Main charts, controls and alerts switch languages.
+Status/evidence: Component checks passed.
+
+NFR-INV-08
+Requirement: Inventory logic shall be modular and maintainable.
+Acceptance/design: config/inventory.js, routes/inventoryRoutes.js and public/inventory.js/css.
+Status/evidence: Source inspection.
+
+NFR-INV-09
+Requirement: Charts should update within 1 second of a successful local operation under demo conditions.
+Acceptance/design: Local operation immediately fetches data; other tabs poll about three seconds, not one-second push.
+Status/evidence: Target not formally timed.
+
+NFR-INV-10
+Requirement: Charts shall have readable labels, distinct colours and tooltips.
+Acceptance/design: Green/gold/blue, numbers, SVG title and keyboard focus.
+Status/evidence: Component checks passed.
+
+NFR-INV-11
+Requirement: Dashboard shall support desktop and mobile layouts.
+Acceptance/design: Responsive CSS; no horizontal overflow at 390px in component test.
+Status/evidence: Component tested; direct full-page navigation unverified.
+
+NFR-INV-12
+Requirement: All chart values shall be consistent with persisted balances and movement records.
+Acceptance/design: Shared REST data, no fabricated trend, safe zero values.
+Status/evidence: HTTP and component checks.
+
+NFR-U01
+Requirement: The demonstration shall operate without external chart/CDN services.
+Acceptance/design: Native SVG, local CSS and bundled dependencies; installing dependencies needs network.
+Status/evidence: Source and component checks.
+
+NFR-U02
+Requirement: The system shall preserve legacy records during controlled upgrades.
+Acceptance/design: Backup, preserved available balance and inferred historical used state; history is not guaranteed complete.
+Status/evidence: Migration tests and source inspection.
+
+NFR-U03
+Requirement: The teaching release shall bind only to loopback and reject external origins.
+Acceptance/design: Prevents accidental public exposure; known password 123 is not production security.
+Status/evidence: unified tests.
+
+NFR-U04
+Requirement: The system shall have repeatable automated regression tests.
+Acceptance/design: npm test with temporary databases; Windows and direct navigation still need manual tests.
+Status/evidence: 534 HTTP requests and additional checks in V2.0.15.
+
+NFR-U05
+Requirement: Shipment navigation shall be compact, bilingual, keyboard accessible and stable during periodic refresh.
+Acceptance/design: Dropdown, Enter, focus, highlight; no repeated scrolling on refresh; retain filter and respect reduced motion.
+Status/evidence: Navigation VM and browser bridge; see TEST_RESULTS.txt.
+
+V2.0.14 extends inventory security, atomic multi-material consumption, concurrent confirmation, persistence and chart consistency. No new production SLA is claimed.

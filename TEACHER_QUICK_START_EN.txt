@@ -1,0 +1,72 @@
+LogiTrack V2.0.15 — Teacher Quick Start (English)
+COMP3500SEF · Group 1 · Logistics Management System
+
+A local web application that connects customers, Operations, Warehouse, five drivers and Admin through one shared shipment and inventory database. Includes fictional demo orders, real persisted stock transactions and an English/Traditional Chinese interface. Local classroom use only; never publish this demo or enter real customer information.
+
+1. Start (Windows)
+1. Install Node.js 20.19 or newer (22 LTS recommended): https://nodejs.org/en/download
+2. Stop the old version's server with Ctrl+C. Extract the ENTIRE ZIP to a new writable folder. Open logistics-app.
+3. Double-click START_TEACHER_FULL_DEMO.bat. Keep the terminal open. Wait for “LogiTrack ready”. Two browser tabs open automatically.
+4. Customer Portal: http://localhost:3000/login.html . Staff Console: http://localhost:3000/staff.html . If tabs do not open, type these addresses manually.
+5. On the login page, select a built-in account and press Sign In. The account selector fills email and the demo password 123; it is not a passwordless bypass. Select Driver 1–5 from the driver dropdown. These accounts are provided so a teacher can demonstrate every role without registering each employee.
+6. Sign in as Admin in Staff Console to switch authorized staff workspaces without signing in repeatedly. The customer tab remains separate. Regular staff cannot change identity.
+7. Use English / Traditional Chinese at the top. To stop the system, press Ctrl+C in the terminal. Do not open HTML files directly or run two servers using the same data file.
+
+Other startup files: START_LOGITRACK.bat starts the server and opens Customer Portal; START_TEACHER_DEMO.bat opens Staff Console on the running server only. If dependencies are missing, run npm ci (internet needed); otherwise everything, including charts and CSS, is local. On macOS/Linux use npm start, then the URLs above.
+
+2. Built-in accounts (all passwords: 123)
+Role  /  Email
+Customer 1  /  customer@logistics.com
+Customer 2  /  customer2@logistics.com
+Operations  /  ops@logistics.com
+Warehouse  /  wh@logistics.com
+Driver 1 / VAN-01  /  driver@logistics.com
+Driver 2 / VAN-02  /  driver2@logistics.com
+Driver 3 / VAN-03  /  driver3@logistics.com
+Driver 4 / VAN-04  /  driver4@logistics.com
+Driver 5 / VAN-05  /  driver5@logistics.com
+Admin  /  admin@logistics.com
+
+3. Demonstrate a shipment in order
+1. Customer Portal → Customer 1 → Sign In → Create shipment. Enter recipient name, phone, Hong Kong district, address, goods description and quantity. Self-packed is the default; Warehouse packaging lets you select the standard kit (default) or one or more custom material types; one unit of each selected material per parcel. Creating and approving an order records demand only; no stock is reserved or deducted. Submit the simulated paid order.
+2. Staff Console → Admin → Sign In → Operations workspace → find the tracking number → Approve. It changes Pending → Approved.
+3. Switch Warehouse → find the shipment → Inspect all / Pack all & auto-dispatch. One click prepares all parcels. Status becomes Processing. For new warehouse-packaging orders, this action checks and consumes all requested materials atomically (Available → Used); insufficient stock blocks packing and dispatch until replenished. Legacy reservations transfer to Used without a second deduction. Self-packed consumes none.
+4. Operations/Admin Fleet Overview shows the offered driver; switch to that driver using the dropdown and Open driver workspace. Click Accept delivery to enter Dispatched. Decline delivery immediately re-offers to another eligible driver or queues for later; no reason or confirmation required.
+5. Driver → capture signature in Electronic POD → Confirm Delivery. Customer tab updates to Delivered. An available driver can now receive another queued shipment.
+6. Customer can cancel before dispatch. New unconsumed requests cancel without a stock movement; unused legacy reservations return to available; already-used materials never return automatically. Delivered/Dispatched/Cancelled orders cannot be cancelled.
+
+Try existing examples: LT-FLEET-007 (Pending, Tai Po), 008 (Approved, Southern), 006 (pending driver offer, VAN-03), 005 (Dispatched, VAN-02), 009 (packed, waiting for dispatch request), 001–004 (Delivered), 010 (Cancelled). Six original 03ver records are also retained; each built-in customer starts with eight orders. In the untouched initial fleet, VAN-05 is closest to Southern and VAN-04 is closest to Tai Po among available drivers. The actual choice changes as tasks are completed.
+
+4. Inventory Management
+1. Sign in as Warehouse, Operations or Admin. Click Inventory Management in the left sidebar to open the dedicated dashboard. Customer and Driver cannot access it, including via API.
+2. Choose All materials or a material in the dropdown. Read Available (green), Reserved (gold), Used (blue, cumulative), Damaged (separate). Available + Reserved is remaining usable physical stock; the doughnut uses Available + Reserved + Used and excludes damage.
+3. View the doughnut and stacked bars. Hover or focus segments for values and percentages; choose daily/weekly/monthly and optional date range for the usage/restock line chart. Trend data comes from recorded transactions after migration; opening and inferred historical balances are not fabricated into dated movement history.
+4. Warehouse/Admin → Inventory actions → select a material and integer quantity → Add stock. The available amount, chart and page-header summaries update together. Record damage reduces available; Use auxiliary material consumes non-standard-kit materials manually. All materials selected for a shipment are automatically consumed at confirmation. Use the manual action only for extra, unrequested materials to avoid double recording.
+5. Operations or Warehouse → Request replenishment → choose material/quantity → submit. Admin opens requests and Approve/Reject. Warehouse or Admin clicks Receive stock after approved supplies arrive. Approval alone does not increase stock; receipt adds it exactly once.
+6. Admin → Inventory actions → Set low-stock threshold (Quantity field sets threshold); Create material type for code, English name, Chinese name, opening quantity and minimum. Red warning appears when available is below minimum.
+7. View Stock movement history for quantity, reference, actor and time. Charts update after local actions and automatically poll other changes approximately every three seconds. No external notification service.
+
+Fresh demo standard kit: 29 Available, 7 Reserved, 14 Used (inferred from fictional seed order status), 0 Damaged. Five extra materials: small boxes 50, medium boxes 35, large boxes 8, bubble-wrap rolls 20, envelopes 45. Large boxes start below the minimum of 10. Counts across materials are units, not weight or volume.
+
+5. V2.0.13 display and demo changes
+- Page header now displays all materials available (mixed units) and standard packaging kits available separately. Both use the same authorized inventory dashboard API. Fresh demo: 187 units in total, including 29 standard kits. Adding 10 large boxes changes the total to 197 and leaves 29 kits unchanged. Adding 10 standard kits then changes the total to 207 and kits to 39.
+- The Admin Inventory and starter records panel and manual 03ver import button have been removed. The old authenticated import endpoint returns HTTP 410 for Admin (other roles remain unauthorized). First-start automatic demo seeding remains intact. Existing database records are not deleted or re-imported.
+
+6. Backup, tests and limitations
+- Data: data/local-db.json. Stop server and back up entire data folder. For migration, copy the old data file into the new version before starting. Prior available kits preserved; allocation is inferred for historical orders; old cancellations are not retroactively charged. Auxiliary sample materials are created if absent. New demo orders are not injected into an existing database. Move data to a backup folder before restart for a fresh classroom demo. Do not publish it.
+- Run npm test for eleven suites, or npm run test:inventory for new inventory scenarios. See TEST_RESULTS.txt. The updated bilingual complete system guide is supplied separately (not bundled). SOFTWARE_EVOLUTION_LOGBOOK.txt, FUNCTIONAL_REQUIREMENTS.txt, NON_FUNCTIONAL_REQUIREMENTS.txt and REQUIREMENTS_TRACEABILITY.txt contain detailed engineering documentation.
+- Local JSON, one process; no real payment, external email, GPS, traffic-aware routing, true ETA, relational database, HTTPS or production failover. Known passwords are for teaching only. Each driver holds at most one pending offer or delivery. Browser component tested with an actual REST test bridge; full browser navigation and Windows BAT must be verified on the classroom machine. No production SLA is claimed.
+
+7. V2.0.14 packaging choice and deferred stock deduction
+- Choose Warehouse packaging → Standard packaging kit (default) or Choose specific materials → tick any desired materials. For example 3 parcels with Large cardboard box and Bubble wrap roll requests 3 boxes and 3 rolls. A standard kit is mutually exclusive with custom choices. This is a teaching allocation rule, not a commercial packaging estimator.
+- The customer catalog returns material code and bilingual names only, including Admin-created types. Stock balances remain private. New orders display the requested items and quantities.
+- Creating, approving and starting a timer do not alter any stock. Warehouse must explicitly confirm completion (one-click Pack all or legacy process with zero minutes). All requested items are checked together and deducted once; if any item is insufficient, nothing is deducted, the prior shipment status is retained, and no delivery offer is issued. Restock and retry.
+- New orders do not contribute to Reserved; the dashboard retains legacy Reserved balances until they are consumed or cancelled. Orders already reserved before upgrading keep their original accounting, including the old timer behavior. New requests may exceed available stock; competition is resolved at packing, not payment.
+- Run npm run test:materials to verify selection, privacy, atomic usage and concurrency.
+
+8. V2.0.15 shipment navigation
+1. Sign in and scroll to Shipment list. The status dropdown defaults to All and displays the count of orders visible to your account in each status.
+2. Select Pending, Approved, Processing, Dispatched, Delivered or Cancelled to show only that status. Select All to restore the entire authorized list. The filter is retained while data refreshes or language changes. A new page load defaults to All.
+3. Enter an exact tracking number in the sidebar Track a shipment field and press Enter or Track parcel. Lowercase and surrounding spaces are accepted by the existing tracking API.
+4. On success, the page automatically scrolls to and highlights the original shipment card. If the current filter hides it, the filter changes to All. No duplicate tracking panel is created.
+5. Invalid or unauthorized tracking numbers show an inline error; other users' shipments are not revealed. Filters are available in all workspaces and do not change order status.
