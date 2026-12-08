@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title data-i18n="LogiTrack — Group 1 · Hong Kong">LogiTrack — Group 1 · Hong Kong</title>
+<link href="/tailwind.css" rel="stylesheet"/>
+<style>
+    body { background-color: #F5F4F0; color: #1A2421; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .hidden { display: none !important; }
+    .bg-forest { background-color: #142926; }
+    .text-forest { color: #142926; }
+    .card-surface { background-color: #FAF9F6; border: 1px solid #E3E0D8; }
+  </style>
+<link href="/bilingual.css" rel="stylesheet"/><link href="/inventory.css" rel="stylesheet"/></head>
+<body class="min-h-screen flex flex-col">
+<!-- Top Navigation Bar -->
+<header class="bg-forest text-white px-6 py-4 flex items-center justify-between shadow-sm">
+<div class="flex items-center gap-2.5">
+<span class="inline-block w-3 h-3 bg-amber-400 rotate-45"></span>
+<span class="text-xl font-bold tracking-tight">LogiTrack</span>
+</div>
+<div class="flex items-center gap-4 text-sm">
+<span class="text-emerald-200" id="currentUserBadge" style="overflow-wrap:anywhere"></span>
+<button class="bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg text-xs font-medium transition" id="authActionBtn" onclick="logout()">
+          <span data-i18n="Sign Out">Sign Out</span>
+        </button>
+<span class="text-slate-300 font-medium"><span data-i18n="Group 1 · Hong Kong">Group 1 · Hong Kong</span></span>
+</div>
+<div aria-label="Language / 語言" class="lang-switch" role="group"><button aria-pressed="true" data-lang="en" type="button">English</button><button aria-pressed="false" data-lang="zh-HK" type="button">繁體中文</button></div></header>
+<!-- Main Workspace Container -->
+<div class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 md:grid-cols-12 gap-8 flex-1">
+<!-- Left Sidebar -->
+<aside class="md:col-span-3 space-y-6">
+<div>
+<h2 class="text-xs font-semibold uppercase tracking-wider text-slate-600 mb-3"><span data-i18n="Workspace">Workspace</span></h2>
+<div class="hidden space-y-2" id="roleButtons">
+<button class="role-btn w-full text-left px-4 py-2.5 rounded-lg border text-sm font-medium transition" data-role="operations" onclick="switchDemoRole('operations')"><span data-i18n="Operations">Operations</span></button>
+<button class="role-btn w-full text-left px-4 py-2.5 rounded-lg border text-sm font-medium transition" data-role="warehouse" onclick="switchDemoRole('warehouse')"><span data-i18n="Warehouse">Warehouse</span></button>
+<div class="driver-picker" id="demoDriverPicker"><label for="demoDriverSelect" data-i18n="Driver workspace">Driver workspace</label><select id="demoDriverSelect" class="driver-select" aria-label="Driver workspace"><option data-driver-number="1" value="driver@logistics.com">Driver 1 · VAN-01</option><option data-driver-number="2" value="driver2@logistics.com">Driver 2 · VAN-02</option><option data-driver-number="3" value="driver3@logistics.com">Driver 3 · VAN-03</option><option data-driver-number="4" value="driver4@logistics.com">Driver 4 · VAN-04</option><option data-driver-number="5" value="driver5@logistics.com">Driver 5 · VAN-05</option></select><button type="button" class="driver-action" id="openDriverWorkspace" onclick="openSelectedDriver()" data-i18n="Open driver workspace">Open driver workspace</button></div>
+<button class="role-btn w-full text-left px-4 py-2.5 rounded-lg border text-sm font-medium transition" data-role="admin" onclick="switchDemoRole('admin')"><span data-i18n="Admin">Admin</span></button>
+</div>
+<button type="button" id="inventoryNav" class="hidden w-full" onclick="InventoryUI.toggle()" aria-expanded="false">Inventory Management</button><p class="text-xs text-slate-500 mt-3 leading-relaxed" id="workspaceInfo">
+          <span data-i18n="Your account has its own workspace.">Your account has its own workspace.</span>
+        </p>
+</div>
+<!-- Public Parcel Tracking Box -->
+<div class="pt-4 border-t border-stone-300">
+<h3 class="text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2"><span data-i18n="Track a shipment">Track a shipment</span></h3>
+<form id="trackingForm" onsubmit="event.preventDefault();trackShipment()"><input class="w-full bg-white border border-stone-300 rounded-lg px-3 py-2 text-sm mb-2 focus:outline-none focus:border-teal-800" data-i18n-placeholder="Tracking number" id="trackInput" placeholder="Tracking number" aria-label="Tracking number" type="text" autocomplete="off" required/>
+<button class="w-full bg-white hover:bg-stone-100 border border-stone-300 text-slate-800 font-medium py-2 rounded-lg text-sm transition" id="trackButton" type="submit">
+          <span data-i18n="Track parcel">Track parcel</span>
+        </button><p id="trackFeedback" role="status" aria-live="polite" class="tracking-feedback" hidden></p></form>
+</div>
+</aside>
+<!-- Right Content Area -->
+<main class="md:col-span-9 space-y-5">
+<div class="flex flex-wrap items-baseline justify-between gap-2">
+<div>
+<h1 class="text-3xl font-bold tracking-tight text-slate-900" id="workspaceTitle"><span data-i18n="Loading workspace…">Loading workspace…</span></h1>
+<p class="hidden text-sm text-slate-600 mt-1" id="inventorySummary" aria-live="polite"></p>
+</div>
+<button class="text-xs px-3 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-100" onclick="refreshAll()">
+          <span data-i18n="Refresh">Refresh</span>
+        </button>
+</div>
+<!-- Collapsible Create Shipment Card (Customer only) -->
+<div class="hidden card-surface rounded-xl shadow-sm overflow-hidden" id="createShipmentSection">
+<button aria-controls="createShipmentForm" aria-expanded="true" class="shipment-toggle" id="createToggle" onclick="toggleCreateForm()" type="button">
+<span aria-hidden="true" class="shipment-plus">＋</span><span class="shipment-heading"><strong><span data-i18n="Create shipment">Create shipment</span></strong><small><span data-i18n="Send a parcel · enter the goods and delivery details">Send a parcel · enter the goods and delivery details</span></small></span><span aria-hidden="true" id="createCaret">▾</span>
+</button>
+<form class="px-5 pb-5 pt-2 border-t border-stone-200 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm" id="createShipmentForm" onsubmit="submitShipment(event)">
+<div>
+<label class="block text-xs font-medium text-slate-700 mb-1"><span data-i18n="Recipient Name">Recipient Name</span></label>
+<input class="w-full bg-white border border-stone-300 rounded-lg px-3 py-2" data-i18n-placeholder="e.g. Chan Tai Man" id="recName" placeholder="e.g. Chan Tai Man" required="" type="text"/>
+</div>
+<div>
+<label class="block text-xs font-medium text-slate-700 mb-1"><span data-i18n="Recipient Phone">Recipient Phone</span></label>
+<input class="w-full bg-white border border-stone-300 rounded-lg px-3 py-2" data-i18n-placeholder="e.g. +852 9123 4567" id="recPhone" placeholder="e.g. +852 9123 4567" required="" type="text"/>
+</div>
+<div>
+<label class="block text-xs font-medium text-slate-700 mb-1"><span data-i18n="Hong Kong District (18 Districts)">Hong Kong District (18 Districts)</span></label>
+<select class="w-full bg-white border border-stone-300 rounded-lg px-3 py-2" id="recDistrict">
+<option data-i18n="Central and Western" value="Central and Western">Central and Western</option><option data-i18n="Wan Chai" value="Wan Chai">Wan Chai</option><option data-i18n="Eastern" value="Eastern">Eastern</option><option data-i18n="Southern" value="Southern">Southern</option>
+<option data-i18n="Yau Tsim Mong" value="Yau Tsim Mong">Yau Tsim Mong</option><option data-i18n="Sham Shui Po" value="Sham Shui Po">Sham Shui Po</option><option data-i18n="Kowloon City" value="Kowloon City">Kowloon City</option><option data-i18n="Wong Tai Sin" value="Wong Tai Sin">Wong Tai Sin</option>
+<option data-i18n="Kwun Tong" selected="" value="Kwun Tong">Kwun Tong</option><option data-i18n="Kwai Tsing" value="Kwai Tsing">Kwai Tsing</option><option data-i18n="Tsuen Wan" value="Tsuen Wan">Tsuen Wan</option><option data-i18n="Tuen Mun" value="Tuen Mun">Tuen Mun</option>
+<option data-i18n="Yuen Long" value="Yuen Long">Yuen Long</option><option data-i18n="North" value="North">North</option><option data-i18n="Tai Po" value="Tai Po">Tai Po</option><option data-i18n="Sha Tin" value="Sha Tin">Sha Tin</option>
+<option data-i18n="Sai Kung" value="Sai Kung">Sai Kung</option><option data-i18n="Islands" value="Islands">Islands</option>
+</select>
+</div>
+<div>
+<label class="block text-xs font-medium text-slate-700 mb-1" for="recQty"><span data-i18n="Parcel Quantity">Parcel Quantity</span></label>
+<input class="w-full bg-white border border-stone-300 rounded-lg px-3 py-2" id="recQty" min="1" required="" step="1" type="number" value="1"/>
+</div>
+<div class="sm:col-span-2">
+<label class="block text-xs font-medium text-slate-700 mb-1" for="recGoods"><span data-i18n="Goods Type / Description">Goods Type / Description</span></label>
+<input class="w-full bg-white border border-stone-300 rounded-lg px-3 py-2" data-i18n-placeholder="e.g. Clothes, Books, Electronic Accessories" id="recGoods" maxlength="120" placeholder="e.g. Clothes, Books, Electronic Accessories" required="" type="text"/>
+<p class="text-xs text-slate-500 mt-1"><span data-i18n="Describe what you are sending in your own words.">Describe what you are sending in your own words.</span></p>
+</div>
+<fieldset class="sm:col-span-2 border border-stone-300 rounded-lg p-3 space-y-2">
+<legend class="font-semibold px-1" data-i18n="Packaging service">Packaging service</legend>
+<label class="flex items-center gap-2"><input type="radio" name="packagingService" value="self" checked><span data-i18n="Self-packed (default)">Self-packed (default)</span></label>
+<label class="flex items-center gap-2"><input type="radio" name="packagingService" value="warehouse"><span data-i18n="Warehouse packaging">Warehouse packaging</span></label>
+<div id="packagingChoices" class="hidden" style="margin-top:12px;padding:12px;border:1px solid #d4ddd5;border-radius:8px;background:#f5faf6">
+  <label for="packagingMode" data-i18n="Packaging material preference">Packaging material preference</label>
+  <select id="packagingMode" class="w-full border rounded-lg p-2" style="margin:6px 0"><option value="default" data-i18n="Standard packaging kit (default)">Standard packaging kit (default)</option><option value="custom" data-i18n="Choose specific materials">Choose specific materials</option></select>
+  <div id="customMaterials" class="hidden"></div>
+  <p id="materialRequestSummary" class="text-sm font-semibold" style="margin-top:8px" aria-live="polite"></p>
+</div>
+<p class="text-xs text-slate-600" data-i18n="Self-packed parcels are inspected. Requested materials are deducted only when warehouse staff confirm packing.">Self-packed parcels are inspected. Requested materials are deducted only when warehouse staff confirm packing.</p>
+</fieldset>
+<div class="sm:col-span-2">
+<label class="block text-xs font-medium text-slate-700 mb-1"><span data-i18n="Full Street Address">Full Street Address</span></label>
+<input class="w-full bg-white border border-stone-300 rounded-lg px-3 py-2" data-i18n-placeholder="Building, Floor, Street" id="recAddress" placeholder="Building, Floor, Street" required="" type="text"/>
+</div>
+<div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-stone-200">
+<label class="flex items-center gap-2 text-xs text-slate-700">
+<input checked="" class="rounded text-teal-800" id="simPayment" type="checkbox"/>
+              <span data-i18n="Simulate Payment Approved (HK$50 / parcel)">Simulate Payment Approved (HK$50 / parcel)</span>
+            </label>
+<button class="bg-forest text-white px-5 py-2 rounded-lg text-sm font-medium hover:opacity-95" type="submit">
+              <span data-i18n="Place Order">Place Order</span>
+            </button>
+</div>
+</form>
+</div>
+<section class="card-surface rounded-xl p-5" id="accountSummary"><h2 class="font-semibold" id="serviceTitle"><span data-i18n="Account services">Account services</span></h2><p class="text-sm text-slate-600 mt-1" id="serviceDescription"></p><div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3" id="orderSummary"></div></section>
+<section class="hidden card-surface rounded-xl p-5" id="inboxSection"><h2 class="font-semibold"><span data-i18n="Shipment inbox">Shipment inbox</span></h2><p class="text-xs text-slate-500"><span data-i18n="Updates for your signed-in email only · in-app notices, not external email">Updates for your signed-in email only · in-app notices, not external email</span></p><div class="mt-3 space-y-2" id="inboxList"></div></section>
+<section class="hidden" id="inventoryWorkspace"></section>
+<!-- Admin User Role Management Panel (Shown only for Admin) -->
+<div class="hidden card-surface rounded-xl p-5 shadow-sm" id="adminUsersSection">
+<h2 class="text-base font-bold text-slate-900 mb-3"><span data-i18n="Staff &amp; Customer Role Assignment">Staff &amp; Customer Role Assignment</span></h2>
+<div id="adminDriverFilter" class="mb-3"></div>
+<div class="overflow-x-auto">
+<table class="w-full text-left text-xs">
+<thead class="border-b border-stone-300 text-slate-600">
+<tr>
+<th class="py-2"><span data-i18n="Name">Name</span></th>
+<th class="py-2"><span data-i18n="Email">Email</span></th>
+<th class="py-2"><span data-i18n="Current Role">Current Role</span></th>
+<th class="py-2"><span data-i18n="Assign Role">Assign Role</span></th>
+</tr>
+</thead>
+<tbody class="divide-y divide-stone-200" id="adminUsersTable"></tbody>
+</table>
+</div>
+</div>
+<section class="hidden card-surface rounded-xl p-5" id="auditSection"><h2 class="font-bold"><span data-i18n="Staff Audit Log">Staff Audit Log</span></h2><p class="text-xs text-slate-500"><span data-i18n="Newest first · administrator only">Newest first · administrator only</span></p><pre id="auditList" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:360px;overflow:auto"></pre></section>
+<!-- Shipments List Container -->
+<div id="fleetPanel" class="hidden card-surface rounded-xl p-4 mb-4"></div>
+<section class="card-surface rounded-xl shipment-filter-bar" aria-labelledby="shipmentListTitle">
+  <div><h2 class="font-semibold" id="shipmentListTitle" data-i18n="Shipment list">Shipment list</h2><p id="shipmentFilterCount" class="text-xs text-slate-600" aria-live="polite"></p></div>
+  <div class="shipment-filter-control"><label for="shipmentStatusFilter" data-i18n="Filter by status">Filter by status</label><select id="shipmentStatusFilter" onchange="changeShipmentFilter(this.value)"><option value="All" selected>All</option><option value="Pending">Pending</option><option value="Approved">Approved</option><option value="Processing">Processing</option><option value="Dispatched">Dispatched</option><option value="Delivered">Delivered</option><option value="Cancelled">Cancelled</option></select></div>
+</section>
+<div class="space-y-4" id="shipmentsContainer"></div>
+</main>
+</div>
+<!-- Electronic Signature Modal (Driver) -->
+<div class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" id="podModal">
+<div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl">
+<h3 class="font-bold text-lg mb-1"><span data-i18n="Electronic Proof of Delivery (POD)">Electronic Proof of Delivery (POD)</span></h3>
+<p class="text-xs text-slate-500 mb-3" id="podModalOrder"></p>
+<canvas class="border border-stone-300 rounded-lg bg-stone-50 w-full cursor-crosshair" height="150" id="sigCanvas" width="380"></canvas>
+<div class="flex justify-between mt-4">
+<button class="text-xs px-3 py-2 border rounded-lg" onclick="clearCanvas()"><span data-i18n="Clear">Clear</span></button>
+<div class="space-x-2">
+<button class="text-xs px-3 py-2 border rounded-lg" onclick="closePodModal()"><span data-i18n="Cancel">Cancel</span></button>
+<button class="text-xs px-4 py-2 bg-forest text-white rounded-lg font-medium" onclick="submitPod()"><span data-i18n="Confirm Delivery">Confirm Delivery</span></button>
+</div>
+</div>
+</div>
+</div>
+
+<script src="/i18n.js"></script>
+<script src="/inventory.js"></script>
+<script>
+    const {t,bi,message,eta,route}=LT;
+    const escapeHtml = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const STAGES = ['Pending', 'Approved', 'Processing', 'Dispatched', 'Delivered'];
+    let currentPodTracking = null;
+    let driversCache = [];
+    let session = null;
+    let previousOrders = null;
+    const FILTER_STAGES = ['All', ...STAGES, 'Cancelled'];
+    let orderCache = [], shipmentFilter = 'All', trackedNumber = '', trackFeedbackKey = '', trackFeedbackNumber = '', trackFeedbackError = false;
+    let orderLoadSequence = 0, appliedOrderLoad = 0;
+    function updateShipmentFilterUI() {
+      const select=document.getElementById('shipmentStatusFilter');
+      for(const option of select.options){const count=option.value==='All'?orderCache.length:orderCache.filter(o=>o.status===option.value).length;option.textContent=`${t(option.value)} (${count})`;}
+      select.value=shipmentFilter;
+      const visible=shipmentFilter==='All'?orderCache.length:orderCache.filter(o=>o.status===shipmentFilter).length;
+      const countText=bi(`Showing ${visible} of ${orderCache.length} shipments`,`顯示 ${visible} / ${orderCache.length} 張運單`);
+      const countEl=document.getElementById('shipmentFilterCount');if(countEl.textContent!==countText)countEl.textContent=countText;
+      document.getElementById('trackInput').setAttribute('aria-label',t('Tracking number'));
+    }
+    function changeShipmentFilter(value){
+      if(!FILTER_STAGES.includes(value))return;
+      shipmentFilter=value;trackedNumber='';setTrackFeedback('');previousOrders=null;renderShipmentList();
+    }
+    function setTrackFeedback(key,number='',error=false){
+      trackFeedbackKey=key;trackFeedbackNumber=number;trackFeedbackError=error;renderTrackFeedback();
+    }
+    function renderTrackFeedback(){const el=document.getElementById('trackFeedback');el.hidden=!trackFeedbackKey;el.classList.toggle('tracking-error',trackFeedbackError);el.textContent=trackFeedbackKey?message(trackFeedbackKey)+(trackFeedbackNumber?' · '+trackFeedbackNumber:''):'';}
+
+    let fleetSelection = '', adminDriverSelection = '', adminUsersCache = [];
+    const driverRequests = new Set(), manualDriverChoices = new Map();
+    const builtinDriverEmails = Array.from({length:5},(_,i)=>'driver'+(i?i+1:'')+'@logistics.com');
+    function driverLabel(d){const i=builtinDriverEmails.indexOf(d.email);return i>=0?`${t('Driver')} ${i+1} · VAN-0${i+1}`:`${d.name} · ${d.vehicle||d.email}`;}
+    function updateDriverOptions(root){root.querySelectorAll('[data-driver-number]').forEach(o=>{const n=o.dataset.driverNumber;o.textContent=`${t('Driver')} ${n} · VAN-0${n}`;});}
+    async function openSelectedDriver(){const b=document.getElementById('openDriverWorkspace');if(b.disabled)return;b.disabled=true;try{await switchDemoRole('driver',document.getElementById('demoDriverSelect').value);}finally{b.disabled=false;}}
+    function renderFleet(){
+      const panel=document.getElementById('fleetPanel');
+      if(!driversCache.some(d=>d._id===fleetSelection))fleetSelection=driversCache[0]?._id||'';
+      const d=driversCache.find(d=>d._id===fleetSelection);
+      const counts=['Available','Awaiting acceptance','Busy'].map(status=>`<span class="fleet-count">${t(status)} <strong>${driversCache.filter(x=>x.availability===status).length}</strong></span>`).join('');
+      const html=`<h3 class="font-bold mb-3">${t('Fleet overview')} · ${driversCache.length}</h3><div class="fleet-counts">${counts}</div><label for="fleetDriverSelect" class="driver-label">${t('Select a driver')}</label><select id="fleetDriverSelect" class="driver-select" onchange="fleetSelection=this.value;renderFleet()">${driversCache.map(x=>`<option value="${escapeHtml(x._id)}" ${x._id===fleetSelection?'selected':''}>${escapeHtml(driverLabel(x))} · ${escapeHtml(t(x.availability))}</option>`).join('')}</select>${d?`<div class="driver-detail"><strong>${escapeHtml(driverLabel(d))}</strong> · ${escapeHtml(t(d.availability))}<p class="text-xs">${escapeHtml(d.email)}</p><p class="text-xs">${t('Last delivery district:')} ${escapeHtml(t(d.lastDistrict||'Depot (Kowloon City)'))}</p><p class="text-xs">${t('Current delivery:')} ${escapeHtml(d.activeTracking||'—')}</p></div>`:''}`;
+      if(panel.dataset.rendered!==html){panel.innerHTML=html;panel.dataset.rendered=html;}
+    }
+
+    function getAuthHeaders() {
+      const token = sessionStorage.getItem('token');
+      return {
+        'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+      };
+    }
+
+    function formatHKTime(ts) {
+      return new Date(ts).toLocaleString(LT.locale(), {
+        day: 'numeric', month: 'short', year: 'numeric',
+        hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true,
+        timeZone: 'Asia/Hong_Kong'
+      }) + bi(' HKT',' 香港時間');
+    }
+
+    function renderProgressBar(status, packagingService) {
+      if (status === 'Cancelled') {
+        return `<div class="text-xs font-semibold text-red-700 bg-red-50 px-3 py-1.5 rounded-lg inline-block">${t("Order Cancelled")}</div>`;
+      }
+      const activeIdx = STAGES.indexOf(status);
+      return `
+        <div class="grid grid-cols-5 gap-2 my-4">
+          ${STAGES.map((stage, idx) => {
+            const filled = idx <= activeIdx;
+            return `
+              <div>
+                <div class="h-1.5 rounded-full ${filled ? 'bg-amber-600' : 'bg-stone-300'} mb-1.5"></div>
+                <span class="text-[11px] ${filled ? 'font-semibold text-slate-800' : 'text-slate-400'}">${t(stage)}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function getStatusBadge(status) {
+      const colors = {
+        Pending: 'bg-stone-200 text-stone-800',
+        Approved: 'bg-orange-100 text-orange-800',
+        Processing: 'bg-amber-100 text-amber-900',
+        Dispatched: 'bg-sky-100 text-sky-900',
+        Delivered: 'bg-emerald-100 text-emerald-900',
+        Cancelled: 'bg-red-100 text-red-800'
+      };
+      return `<span class="px-2.5 py-1 rounded-md text-xs font-semibold ${colors[status] || 'bg-stone-200'}">${t(status)}</span>`;
+    }
+
+    async function switchDemoRole(role,email) {
+      const grant=sessionStorage.getItem('consoleToken'); if(!grant) return;
+      try {
+        const res = await fetch('/api/auth/demo-session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer '+grant },
+          body: JSON.stringify({ role,email })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alert(bi('Switch failed: ','切換失敗：') + message(data.error || 'Unknown error'));
+          return;
+        }
+        sessionStorage.setItem('token', data.token);
+        sessionStorage.setItem('role', data.role);
+        sessionStorage.setItem('userName', data.name);
+        sessionStorage.setItem('userId', data.userId);
+        location.reload();
+      } catch (err) {
+        alert(bi('Connection error: ','連線錯誤：') + err.message);
+      }
+    }
+
+    function updateSidebarUI() {
+      const role = session?.role || '';
+      const name = session?.name || '';
+      const demoSelect=document.getElementById('demoDriverSelect');updateDriverOptions(document.getElementById('demoDriverPicker'));
+      if(role==='driver'&&builtinDriverEmails.includes(session?.email)&&!demoSelect.dataset.initialized)demoSelect.value=session.email;
+      demoSelect.dataset.initialized='true';
+      document.getElementById('roleButtons').classList.toggle('hidden', !sessionStorage.getItem('consoleToken') || role==='customer');
+      document.getElementById('workspaceInfo').textContent = sessionStorage.getItem('consoleToken') ? t('Authorized staff demonstration · Shared orders. Actions are audited.') : bi('Signed in as '+role+'. Sign out to use a different account.','目前身份：'+t(role)+'。如需使用其他帳戶，請先登出。');
+      document.getElementById('currentUserBadge').textContent = `${name} · ${session?.email || ""} (${t(role)})`;
+
+      const services={customer:'Create shipments, track your own orders and read your shipment notifications.',operations:'Review all orders, approve pending shipments and assign available drivers after packing.',warehouse:'Prepare approved shipments and mark packages ready for dispatch.',driver:'Accept or decline delivery offers, view assigned tasks and capture delivery proof.',admin:'Monitor shared orders, manage users, replenish stock and review audit history.'};
+      document.getElementById('serviceDescription').textContent=t(services[role]||'');
+      document.getElementById('serviceTitle').textContent=(session?.email||'')+' · '+t(role);
+      document.getElementById('inboxSection').classList.toggle('hidden',role!=='customer');
+      // InventoryUI owns the header and clears it for unauthorized roles.
+      document.getElementById('inventorySummary').classList.add('hidden');
+      document.getElementById('inventoryNav').textContent=bi('Inventory Management','庫存管理');
+      const titles = {
+        customer: 'My orders',
+        operations: 'Operations shipments',
+        warehouse: 'Warehouse fulfillment',
+        driver: 'Driver delivery tasks',
+        admin: 'Admin control center'
+      };
+      document.getElementById('workspaceTitle').textContent = t(titles[role] || 'Shipments');
+
+      document.querySelectorAll('.role-btn').forEach(btn => {
+        const isActive = btn.dataset.role === role && (!btn.dataset.email || btn.dataset.email===session?.email);
+        btn.className = isActive
+          ? 'role-btn w-full text-left px-4 py-2.5 rounded-lg border border-teal-950 bg-forest text-white text-sm font-medium transition'
+          : 'role-btn w-full text-left px-4 py-2.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-slate-800 text-sm font-medium transition';
+      });
+
+      document.getElementById('createShipmentSection').classList.toggle('hidden', role !== 'customer');
+      document.getElementById('adminUsersSection').classList.toggle('hidden', role !== 'admin');
+      document.getElementById('auditSection').classList.toggle('hidden', role !== 'admin');
+    }
+
+    function toggleCreateForm() {
+      const form = document.getElementById('createShipmentForm');
+      const hidden = form.classList.toggle('hidden');
+      document.getElementById('createCaret').textContent = hidden ? '▸' : '▾';
+      document.getElementById('createToggle').setAttribute('aria-expanded',String(!hidden));
+    }
+
+    async function loadInventory() {
+      await InventoryUI.load(session?.role);
+    }
+
+    async function loadShipments() {
+      const sequence=++orderLoadSequence;
+      const role = session?.role || '';
+      if (['operations', 'admin'].includes(role)) {
+        const dRes = await fetch('/api/auth/drivers', { headers: getAuthHeaders() });
+        if (dRes.ok) driversCache = await dRes.json();
+      }
+
+      const fleetPanel=document.getElementById('fleetPanel');
+      fleetPanel.classList.toggle('hidden',!['operations','admin'].includes(role));
+      if(['operations','admin'].includes(role))renderFleet();
+      const res = await fetch('/api/orders', { headers: getAuthHeaders() });
+      if (res.status === 401) { logout(); return; }
+      if (!res.ok) return;
+      const orders = await res.json();
+      if(sequence<appliedOrderLoad)return;appliedOrderLoad=sequence;orderCache=orders;
+      if(role==='driver'){const priority=o=>o.dispatchOfferAt?0:o.status==='Dispatched'?1:2;orders.sort((a,b)=>priority(a)-priority(b));}
+      const counts=['Pending','Approved','Processing','Dispatched','Delivered','Cancelled'];
+      document.getElementById('orderSummary').innerHTML=counts.map(status=>`<div class="border rounded-lg p-2"><span class="text-xs text-slate-500">${t(status)}</span><div class="font-bold">${orders.filter(o=>o.status===status).length}</div></div>`).join('');
+      if(role==='customer'){
+        const feed=orders.flatMap(o=>o.trackingLogs.map(l=>({...l,code:o.trackingNumber,goods:o.parcelDescription}))).sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp)).slice(0,10);
+        document.getElementById('inboxList').innerHTML=feed.map(l=>`<div class="border-b pb-2 text-sm"><strong>${escapeHtml(t(l.status))} · ${escapeHtml(l.code)}</strong><p class="text-xs text-slate-600">${t("Goods:")} ${escapeHtml(l.goods || t("Not recorded (legacy shipment)"))}</p><p>${escapeHtml(message(l.note))}</p><span class="text-xs text-slate-500">${formatHKTime(l.timestamp)}</span></div>`).join('')||`<p class="text-sm text-slate-500">${t("No notifications yet.")}</p>`;
+      }
+      renderShipmentList();
+    }
+    function renderShipmentList(){
+      const role=session?.role||'';
+      updateShipmentFilterUI();
+      const orders=shipmentFilter==='All'?orderCache:orderCache.filter(o=>o.status===shipmentFilter);
+      const snapshot=JSON.stringify(orders)+JSON.stringify(driversCache)+':'+orders.map(o=>o.status==='Processing'&&new Date(o.packingReadyAt)<=new Date()).join(',')+':'+shipmentFilter+':'+trackedNumber;
+      if(snapshot===previousOrders)return; previousOrders=snapshot;
+      const container = document.getElementById('shipmentsContainer');
+
+      if (orders.length === 0) {
+        container.innerHTML = `<div class="card-surface rounded-xl p-8 text-center text-sm text-slate-500">${t(shipmentFilter!=='All'?'No shipments match this status.':role === 'customer' ? 'You have no orders yet. Create your first shipment to get started.' : 'No shipments found for this workspace.')}${shipmentFilter!=='All'?`<button type="button" class="shipment-reset-filter" onclick="changeShipmentFilter('All')">${t('Show all shipments')}</button>`:''}</div>`;
+        return;
+      }
+
+      const openDetails=new Set([...container.querySelectorAll('[data-shipment-card] details[open]')].map(el=>el.closest('[data-shipment-card]').dataset.shipmentCard));
+      container.innerHTML = orders.map(order => {
+        const reversedLogs = [...order.trackingLogs].reverse();
+        const selfPacked=order.packagingService==='self';
+        const queued = order.status === 'Processing' && !!order.autoDispatchRequestedAt;
+        const ready = order.packagingAllocation!=='requested' && order.status === 'Processing' && !!order.packingReadyAt && new Date(order.packingReadyAt)<=new Date();
+        const queueHtml = queued ? `<div class="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-3 text-sm text-amber-800">${t(order.dispatchNeedsReview?'No eligible drivers remain. Operations review required.':order.dispatchOfferAt?'Awaiting driver acceptance.':selfPacked?'All parcels inspected. Waiting for an available driver.':'All parcels packed. Waiting for an available driver.')}${order.assignedVehicle?' · '+escapeHtml(order.assignedVehicle):''}</div>` : '';
+        const countdownHtml = (!queued && order.packagingAllocation!=='requested' && order.status === 'Processing' && order.packingReadyAt)
+          ? `<div class="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg mb-3" data-ready-at="${order.packingReadyAt}">
+               ${t(selfPacked?"Warehouse inspection timer:":"Warehouse packing timer:")} <span class="countdown-clock font-bold">${t("calculating...")}</span>
+             </div>`
+          : '';
+
+        const etaHtml = order.estimatedArrival
+          ? `<div class="text-xs font-medium text-sky-900 bg-sky-50 border border-sky-200 px-3 py-1.5 rounded-lg mb-3">
+               ${t("ETA:")} ${escapeHtml(eta(order.estimatedArrival))}
+             </div>`
+          : '';
+
+        let actionButtons = '';
+        if (role === 'operations') {
+          if (order.status === 'Pending') {
+            actionButtons += `<button onclick="approveOrder('${order.trackingNumber}')" class="px-3.5 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-xs font-medium">${t("Approve shipment")}</button>`;
+          }
+          if (ready && order.dispatchNeedsReview) actionButtons += `<button onclick="retryDispatch('${order.trackingNumber}')" class="px-3 py-2 border rounded-lg">${t('Retry dispatch offers')}</button>`;
+          if (ready && !order.dispatchOfferAt && !order.dispatchNeedsReview) {
+            const choices=driversCache.filter(d=>d.availability==='Available'&&!(order.rejectedDriverIds||[]).includes(d._id));
+            if(choices.length){const key=order.trackingNumber;const selected=choices.some(d=>d._id===manualDriverChoices.get(key))?manualDriverChoices.get(key):'';actionButtons+=`<div class="manual-driver-picker"><label for="offer-${key}" class="driver-label">${t('Select a driver')}</label><select id="offer-${key}" class="driver-select" onchange="manualDriverChoices.set('${key}',this.value)"><option value="">${t('Select a driver')}</option>${choices.map(d=>`<option value="${escapeHtml(d._id)}" ${selected===d._id?'selected':''}>${escapeHtml(driverLabel(d))}</option>`).join('')}</select><button class="driver-action" onclick="assignDriver('${key}',document.getElementById('offer-${key}').value)">${t('Send delivery offer')}</button></div>`;}
+          }
+        } else if (role === 'customer') {
+          if (!['Dispatched', 'Delivered', 'Cancelled'].includes(order.status)) {
+            actionButtons += `<button onclick="cancelOrder('${order.trackingNumber}')" class="px-3.5 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-red-50 text-xs font-medium">${t("Cancel order")}</button>`;
+          }
+        } else if (role === 'warehouse') {
+          if (['Approved','Processing'].includes(order.status) && !queued) {
+            actionButtons += `<button data-pack-id="${order.trackingNumber}" onclick="completeWarehouse('${order.trackingNumber}',this)" class="px-4 py-2.5 rounded-lg bg-forest text-white text-sm font-semibold" style="background:#17614F;color:white">${ready?t('Request automatic dispatch'):selfPacked?bi('Inspect all '+order.quantity+' parcel(s) & auto-dispatch','一鍵檢查全部 '+order.quantity+' 件包裹及自動派送'):bi('Pack all '+order.quantity+' parcel(s) & auto-dispatch','一鍵完成全部 '+order.quantity+' 件包裹及自動派送')}</button>`;
+          }
+        } else if (role === 'driver') {
+          if(order.status==='Processing'&&order.dispatchOfferAt){
+            actionButtons+=`<button data-decision-id="${order.trackingNumber}" ${driverRequests.has(order.trackingNumber)?'disabled':''} onclick="driverDecision('accept','${order.trackingNumber}',this)" style="background:#17614F;color:white" class="px-4 py-2 rounded-lg font-semibold">${t('Accept delivery')}</button><button data-decision-id="${order.trackingNumber}" ${driverRequests.has(order.trackingNumber)?'disabled':''} onclick="driverDecision('reject','${order.trackingNumber}',this)" class="px-4 py-2 rounded-lg border border-red-700 text-red-700 font-semibold">${t('Decline delivery')}</button>`;
+          }
+          if (order.status === 'Dispatched') {
+            actionButtons += `<button onclick="openPodModal('${order.trackingNumber}')" class="px-3.5 py-1.5 rounded-lg bg-forest text-white text-xs font-medium">${t("Capture POD Signature")}</button>`;
+          }
+        }
+
+        const podPreview = order.podSignature
+          ? `<div class="mt-3 pt-3 border-t border-stone-200">
+               <span class="text-xs text-slate-500 block mb-1">${t("Electronic POD Signature:")}</span>
+               <img src="${escapeHtml(order.podSignature)}" class="h-14 border border-stone-200 rounded bg-white p-1" />
+             </div>`
+          : '';
+
+        return `
+          <div id="shipment-${escapeHtml(order.trackingNumber)}" data-shipment-card="${escapeHtml(order.trackingNumber)}" tabindex="-1" class="card-surface rounded-xl p-6 shadow-sm shipment-card${trackedNumber===order.trackingNumber?' shipment-highlight':''}">
+            <div class="mb-2">${getStatusBadge(order.status)}${trackedNumber===order.trackingNumber?`<span class="tracking-match">${t('Tracking result')}</span>`:''}</div>
+            <h3 class="text-lg font-bold text-slate-900">${t("Shipment")} ${escapeHtml(order.trackingNumber)}</h3>
+            <p class="text-sm text-slate-600 mt-0.5">${escapeHtml(t(order.district))}${order.locality?" · "+escapeHtml(t(order.locality)):""} · ${bi(`${order.quantity} parcel(s)`,`${order.quantity} 件包裹`)} · ${escapeHtml(order.receiverName)}</p>
+            <p class="text-sm font-semibold text-slate-800 mt-1" style="overflow-wrap:anywhere">${t("Goods:")} ${escapeHtml(order.parcelDescription || t("Not recorded (legacy shipment)"))}</p>
+
+            <p class="text-xs text-slate-600 mt-1">${t("Packaging service")}: <strong>${t(selfPacked?"Self-packed":"Warehouse packaging")}</strong></p>
+            ${!selfPacked?`<p class="text-sm mt-1"><strong>${t('Requested packaging materials')}:</strong> ${escapeHtml(materialDescription(order))}</p>${order.packagingAllocation==='requested'?`<p class="text-xs text-slate-600">${t('Stock not deducted yet; awaiting warehouse confirmation.')}</p>`:''}`:''}
+            ${order.customerEmail?`<p class="text-xs text-slate-500">${t("Customer:")} ${escapeHtml(order.customerEmail)}</p>`:''}
+            ${order.source==='03ver-starter'?`<p class="text-xs text-slate-500">${t("Imported 03ver sample shipment")}</p>`:''}
+            ${order.routeSummary?`<p class="text-xs text-slate-600 mt-2">${escapeHtml(route(order.routeSummary))}</p>`:''}
+            ${renderProgressBar(order.status,order.packagingService)}
+            ${countdownHtml}
+            ${queueHtml}
+            ${etaHtml}
+            ${order.assignedVehicle?`<p class="text-sm font-semibold">${t("Vehicle:")} ${escapeHtml(order.assignedVehicle)}</p>`:""}
+
+            <ul class="space-y-3 my-4">
+              ${reversedLogs.map((log, i) => `
+                <li class="flex items-start gap-3">
+                  <span class="mt-1.5 w-2 h-2 rounded-full ${i === 0 ? 'bg-amber-600' : 'bg-stone-400'}"></span>
+                  <div>
+                    <div class="text-sm font-semibold text-slate-800">${escapeHtml(message(log.note))}</div>
+                    <div class="text-xs text-slate-500">${formatHKTime(log.timestamp)} · ${t(log.status)}</div>
+                  </div>
+                </li>
+              `).join('')}
+            </ul>
+
+            <div class="flex flex-wrap gap-2 pt-2">
+              ${actionButtons}
+            </div>
+
+            <details class="mt-3 text-xs text-slate-600" ${openDetails.has(order.trackingNumber)?'open':''}>
+              <summary class="cursor-pointer font-medium hover:text-slate-900">${t("Delivery details")}</summary>
+              <div class="mt-2 p-3 bg-white rounded-lg border border-stone-200 space-y-1">
+                <div style="overflow-wrap:anywhere"><strong>${t("Goods type / description:")}</strong> ${escapeHtml(order.parcelDescription || t("Not recorded (legacy shipment)"))}</div>
+                <div><strong>${t("Parcel quantity:")}</strong> ${order.quantity}</div>
+                <div><strong>${t("Packaging service")}:</strong> ${t(selfPacked?"Self-packed":"Warehouse packaging")}</div>
+                ${!selfPacked?`<div><strong>${t("Requested packaging materials")}:</strong> ${escapeHtml(materialDescription(order))}</div>`:''}
+                <div><strong>${t("Recipient:")}</strong> ${escapeHtml(order.receiverName)} (${escapeHtml(order.receiverPhone)})</div>
+                <div><strong>${t("District & Address:")}</strong> ${escapeHtml(t(order.district))} — ${escapeHtml(order.destinationAddress)} ${escapeHtml(order.deliveryUnit||"")}</div>
+                <div><strong>${t("Warehouse Zone:")}</strong> ${escapeHtml(t(order.warehouseZone))} | <strong>${t("Payment:")}</strong> ${t(order.paymentStatus)}</div>
+                ${podPreview}
+              </div>
+            </details>
+          </div>
+        `;
+      }).join('');
+
+      updateCountdowns();
+    }
+
+    function updateCountdowns() {
+      document.querySelectorAll('[data-ready-at]').forEach(el => {
+        const target = new Date(el.dataset.readyAt).getTime();
+        const diff = target - Date.now();
+        const clock = el.querySelector('.countdown-clock');
+        if (diff <= 0) {
+          clock.textContent = t('Ready for dispatch (00:00)');
+        } else {
+          const mins = Math.floor(diff / 60000);
+          const secs = Math.floor((diff % 60000) / 1000);
+          clock.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')} ${bi('remaining','剩餘')}`;
+        }
+      });
+    }
+    setInterval(updateCountdowns, 1000);
+
+    let materialCatalog=[];
+    const chosenMaterials=new Set();
+    const materialName=m=>bi(m.itemName,m.itemNameZh||m.itemName);
+    function materialDescription(order){const rows=order.packagingMaterials||[];return rows.length?rows.map(m=>materialName(m)+' × '+m.quantity).join(' · '):order.packagingService==='self'?'—':bi('Standard packaging kit','標準包裝套件')+' × '+(order.packagingKits??order.quantity);}
+    function materialSelection(){return document.getElementById('packagingMode').value==='default'?['PARCEL-KIT']:[...chosenMaterials];}
+    function renderMaterialChoices(){
+      const isWarehouse=document.querySelector('input[name="packagingService"]:checked')?.value==='warehouse';
+      document.getElementById('packagingChoices').classList.toggle('hidden',!isWarehouse);
+      const custom=document.getElementById('packagingMode').value==='custom';
+      const list=document.getElementById('customMaterials');list.classList.toggle('hidden',!custom);
+      if(custom){list.innerHTML=materialCatalog.filter(m=>m.itemCode!=='PARCEL-KIT').map(m=>`<label style="display:flex;align-items:center;gap:8px;padding:7px 0"><input type="checkbox" value="${escapeHtml(m.itemCode)}" ${chosenMaterials.has(m.itemCode)?'checked':''}>${escapeHtml(materialName(m))}</label>`).join('')||escapeHtml(t('Packaging options unavailable.'));
+      list.querySelectorAll('input').forEach(el=>el.addEventListener('change',()=>{if(el.checked)chosenMaterials.add(el.value);else chosenMaterials.delete(el.value);updateMaterialSummary();}));}
+      updateMaterialSummary();
+    }
+    function updateMaterialSummary(){const q=Number(document.getElementById('recQty').value);const codes=materialSelection();document.getElementById('materialRequestSummary').textContent=(codes.length&&Number.isSafeInteger(q)&&q>0)?codes.map(code=>{const m=materialCatalog.find(x=>x.itemCode===code);return (m?materialName(m):bi('Standard packaging kit','標準包裝套件'))+' × '+q;}).join(' · ')+' — '+t('One unit of each selected material per parcel.'):t('Choose at least one material.');}
+    async function loadMaterialCatalog(){try{const r=await fetch('/api/orders/packaging-options',{headers:getAuthHeaders()});if(r.ok)materialCatalog=await r.json();}catch{}renderMaterialChoices();}
+    document.querySelectorAll('input[name="packagingService"]').forEach(el=>el.addEventListener('change',()=>{renderMaterialChoices();if(el.checked&&el.value==='warehouse')loadMaterialCatalog();}));
+    document.getElementById('packagingMode').addEventListener('change',renderMaterialChoices);
+    document.getElementById('recQty').addEventListener('input',updateMaterialSummary);
+    document.addEventListener('logitrack:languagechange',renderMaterialChoices);
+    async function submitShipment(e) {
+      e.preventDefault();
+      const materialCodes=e.target.elements.packagingService.value==='warehouse'?materialSelection():[];
+      if(e.target.elements.packagingService.value==='warehouse'&&!materialCodes.length){alert(t('Choose at least one material.'));return;}
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({
+          receiverName: document.getElementById('recName').value,
+          receiverPhone: document.getElementById('recPhone').value,
+          district: document.getElementById('recDistrict').value,
+          quantity: document.getElementById('recQty').value,
+          parcelDescription: document.getElementById('recGoods').value.trim(),
+          packagingService: e.target.elements.packagingService.value,
+          packagingMaterialCodes:materialCodes,
+          destinationAddress: document.getElementById('recAddress').value,
+          paymentSuccess: document.getElementById('simPayment').checked
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(message(data.error));
+      e.target.reset();chosenMaterials.clear();renderMaterialChoices();
+      refreshAll();
+    }
+
+    async function approveOrder(trackingNumber) {
+      const res = await fetch(`/api/orders/${trackingNumber}/approve`, { method: 'PUT', headers: getAuthHeaders() });
+      const data = await res.json();
+      if (!res.ok) return alert(message(data.error));
+      refreshAll();
+    }
+
+    async function cancelOrder(trackingNumber) {
+      const res = await fetch(`/api/orders/${trackingNumber}/cancel`, { method: 'PUT', headers: getAuthHeaders() });
+      const data = await res.json();
+      if (!res.ok) return alert(message(data.error));
+      refreshAll();
+    }
+
+    const packingRequests=new Set();
+    async function completeWarehouse(trackingNumber,button) {
+      if(packingRequests.has(trackingNumber))return;
+      packingRequests.add(trackingNumber);button.disabled=true;
+      button.textContent=t('Submitting packing completion...');
+      try{
+        const res=await fetch(`/api/warehouse/complete/${trackingNumber}`,{method:'PUT',headers:getAuthHeaders(),body:'{}'});
+        const data=await res.json();
+        if(!res.ok)alert(message(data.error));
+      }catch(e){alert(t('Local server unavailable. Restart START_LOGITRACK.bat.'));}
+      finally{packingRequests.delete(trackingNumber);previousOrders=null;await refreshAll();}
+    }
+
+    async function driverDecision(decision,trackingNumber,button){
+      if(driverRequests.has(trackingNumber))return;
+      driverRequests.add(trackingNumber);
+      document.querySelectorAll('[data-decision-id]').forEach(b=>{if(b.dataset.decisionId===trackingNumber)b.disabled=true;});
+      try{const r=await fetch(`/api/driver/${decision}/${trackingNumber}`,{method:'PUT',headers:getAuthHeaders(),body:'{}'});const d=await r.json();if(!r.ok)alert(message(d.error));}catch(e){alert(t('Local server unavailable. Restart START_LOGITRACK.bat.'));}finally{driverRequests.delete(trackingNumber);previousOrders=null;await refreshAll();document.querySelectorAll('[data-decision-id]').forEach(b=>{if(b.dataset.decisionId===trackingNumber)b.disabled=false;});}
+    }
+    async function retryDispatch(trackingNumber){const r=await fetch(`/api/driver/retry/${trackingNumber}`,{method:'PUT',headers:getAuthHeaders(),body:'{}'});const d=await r.json();if(!r.ok)alert(message(d.error));previousOrders=null;await refreshAll();}
+    async function assignDriver(trackingNumber, driverId) {
+      if (!driverId) return alert(t('No driver account available.'));
+      const res = await fetch('/api/driver/assign', {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ trackingNumber, driverId })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(message(data.error));
+      refreshAll();
+    }
+
+    async function trackShipment() {
+      const num = document.getElementById('trackInput').value.trim();
+      const button=document.getElementById('trackButton');
+      if (!num || button.disabled) return;
+      button.disabled=true;setTrackFeedback('Finding shipment…');
+      try{
+        const res=await fetch(`/api/orders/track/${encodeURIComponent(num)}`,{headers:getAuthHeaders()});
+        const data=await res.json();
+        if(res.status===401){logout();return;}
+        if(!res.ok){setTrackFeedback(data.error||'Shipment not found in your workspace.','',true);return;}
+        // The authenticated list is the only source of cards. Never inject a duplicate tracking panel.
+        await loadShipments();
+        const order=orderCache.find(o=>o.trackingNumber===data.trackingNumber);
+        if(!order){setTrackFeedback('Shipment not found in your workspace.','',true);return;}
+        if(shipmentFilter!=='All'&&shipmentFilter!==order.status)shipmentFilter='All';
+        trackedNumber=order.trackingNumber;previousOrders=null;renderShipmentList();
+        const card=document.getElementById('shipment-'+trackedNumber);
+        if(!card){setTrackFeedback('Unable to locate shipment. Please refresh and retry.','',true);return;}
+        setTrackFeedback('Shipment located',trackedNumber);
+        card.focus({preventScroll:true});
+        card.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+      }catch(err){setTrackFeedback('Local server unavailable. Restart START_LOGITRACK.bat.','',true);}
+      finally{button.disabled=false;}
+    }
+
+    async function loadAdminUsers() {
+      if (session?.role !== 'admin') return;
+      const res = await fetch('/api/auth/users', { headers: getAuthHeaders() });
+      if (!res.ok) return;
+      adminUsersCache=await res.json();renderAdminUsers();
+    }
+    function renderAdminUsers(){
+      const drivers=adminUsersCache.filter(u=>u.role==='driver');
+      if(!drivers.some(u=>u._id===adminDriverSelection))adminDriverSelection=drivers[0]?._id||'';
+      const picker=document.getElementById('adminDriverFilter');
+      const html=`<label for="adminDriverSelect" class="driver-label">${t('Driver accounts')} · ${drivers.length}</label><select id="adminDriverSelect" class="driver-select" onchange="adminDriverSelection=this.value;renderAdminUsers()">${drivers.map(u=>`<option value="${escapeHtml(u._id)}" ${u._id===adminDriverSelection?'selected':''}>${escapeHtml(driverLabel(u))}</option>`).join('')}</select>`;
+      if(picker.dataset.rendered!==html){picker.innerHTML=html;picker.dataset.rendered=html;}
+      const users=adminUsersCache.filter(u=>u.role!=='driver'||u._id===adminDriverSelection);
+      document.getElementById('adminUsersTable').innerHTML = users.map(u => `
+        <tr>
+          <td class="py-2 font-medium">${escapeHtml(u.name)}</td>
+          <td class="py-2 text-slate-600">${escapeHtml(u.email)}</td>
+          <td class="py-2 uppercase font-semibold">${t(u.role)}</td>
+          <td class="py-2">
+            <select ${['customer@logistics.com','customer2@logistics.com','ops@logistics.com','wh@logistics.com','driver@logistics.com','driver2@logistics.com','driver3@logistics.com','driver4@logistics.com','driver5@logistics.com','admin@logistics.com'].includes(u.email)?'disabled':''} onchange="updateUserRole('${u._id}', this.value)" class="border rounded px-2 py-1 bg-white">
+              ${['customer', 'operations', 'warehouse', 'driver', 'admin'].map(r =>
+                `<option value="${r}" ${u.role === r ? 'selected' : ''}>${t(r)}</option>`
+              ).join('')}
+            </select>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function updateUserRole(userId, role) {
+      const res = await fetch(`/api/auth/users/${userId}/role`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ role })
+      });
+      if (res.ok) {loadAdminUsers();loadAudit();} else alert(message((await res.json()).error));
+    }
+
+    // Electronic POD Canvas
+    const canvas = document.getElementById('sigCanvas');
+    const ctx = canvas.getContext('2d');
+    let drawing = false;
+    canvas.addEventListener('mousedown', e => { drawing = true; ctx.beginPath(); ctx.moveTo(e.offsetX, e.offsetY); });
+    canvas.addEventListener('mousemove', e => { if (drawing) { ctx.lineTo(e.offsetX, e.offsetY); ctx.stroke(); } });
+    window.addEventListener('mouseup', () => { drawing = false; });
+
+    function openPodModal(trackingNumber) {
+      currentPodTracking = trackingNumber;
+      document.getElementById('podModalOrder').textContent = `${t('Shipment')} ${trackingNumber}`;
+      clearCanvas();
+      document.getElementById('podModal').classList.remove('hidden');
+    }
+    function closePodModal() { document.getElementById('podModal').classList.add('hidden'); }
+    function clearCanvas() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+
+    async function submitPod() {
+      const podSignature = canvas.toDataURL('image/png');
+      const res = await fetch(`/api/driver/deliver/${currentPodTracking}`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ podSignature })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(message(data.error));
+      closePodModal();
+      refreshAll();
+    }
+
+    async function loadAudit(){if(session?.role!=='admin')return;const r=await fetch('/api/auth/audit',{headers:getAuthHeaders()});if(r.ok){const logs=await r.json();document.getElementById('auditList').textContent=logs.map(x=>`${formatHKTime(x.timestamp)} | ${t(x.actingRole)} | ${auditAction(x.action)} | ${x.target} | ${bi('actor','操作者')} ${x.actorId}${x.details?.reason?' | '+bi('Reason: ','原因：')+x.details.reason:''}`).join('\n')||t('No audit events.');}}
+    async function refreshAll() {
+      try { await Promise.all([loadInventory(), loadShipments(), loadAdminUsers(),loadAudit()]); } catch(err) { alert(t('Local server unavailable. Restart START_LOGITRACK.bat.')); }
+    }
+
+        function logout() {
+      const staff=session?.role && session.role!=='customer';
+      sessionStorage.clear();
+      window.location.href = staff?'/staff.html':'/login.html';
+    }
+
+    function auditAction(action){const labels={STAFF_LOGIN:'員工登入',DEMO_ROLE_SWITCH:'演示角色切換',ORDER_CREATED:'建立訂單',ORDER_APPROVED:'審批訂單',ORDER_CANCELLED:'取消訂單',WAREHOUSE_PROCESS:'倉庫處理',DRIVER_AUTO_ASSIGNED:'系統自動指派司機',DRIVER_AUTO_OFFERED:'系統自動邀請司機',DRIVER_OFFERED:'營運邀請司機',DRIVER_ACCEPTED:'司機接受配送',DRIVER_DECLINED:'司機拒絕配送',DISPATCH_REVIEW_REQUIRED:'需要營運重新安排',DISPATCH_RETRY:'重新開放配送邀請',FLEET_DEMO_SEEDED:'匯入車隊示範資料',DRIVER_ASSIGNED:'指派司機',ORDER_DELIVERED:'確認配送',STOCK_RESTOCKED:'補充庫存',STARTER_IMPORTED:'匯入示範紀錄',ROLE_UPDATED:'更新帳戶角色'};return bi(action,labels[action]||action);}
+    document.addEventListener('logitrack:languagechange',()=>{
+      if(!session)return;
+      updateSidebarUI();previousOrders=null;updateCountdowns();
+      renderTrackFeedback();renderShipmentList();
+      if(currentPodTracking)document.getElementById('podModalOrder').textContent=`${t('Shipment')} ${currentPodTracking}`;
+      refreshAll();
+    });
+    (async function init() {
+      if (!sessionStorage.getItem('token')) {
+        window.location.href = '/login.html';
+      } else {
+        try {
+          const res = await fetch('/api/auth/me', {headers:getAuthHeaders()});
+          if(!res.ok) return logout();
+          session = await res.json();
+          updateSidebarUI();
+          if(session.role==='customer')await loadMaterialCatalog();
+          await refreshAll();
+          const poll=()=>{if(!document.hidden)Promise.all([loadInventory(),loadShipments(),loadAudit()]).catch(()=>{});};
+          setInterval(poll,3000); document.addEventListener('visibilitychange',poll);
+        } catch(e) { alert(t('Unable to verify your session. Please restart the server.')); }
+      }
+    })();
+  </script>
+</body>
+</html>
